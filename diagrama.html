@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagrama 3D / 2D Interactivo</title>
+    <!-- Tailwind CSS para una interfaz moderna y responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Three.js y OrbitControls desde CDN confiable (r128 UMD) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            background-color: #0b0f19;
+            color: #e2e8f0;
+            user-select: none;
+        }
+        /* Contenedor 3D */
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+        }
+        /* Capa de etiquetas HTML proyectadas desde 3D */
+        #labels-container {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .node-label {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            color: #f8fafc;
+            padding: 3px 9px;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+            pointer-events: none;
+        }
+        .node-label.selected {
+            border-color: #38bdf8;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+            background: rgba(14, 116, 144, 0.92);
+        }
+        .node-label.container-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            background: rgba(15, 23, 42, 0.72);
+        }
+        .edge-label {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(251, 191, 36, 0.45);
+            color: #fde68a;
+            padding: 2px 6px;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 500;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+
+        /* Vista 2D Lienzo Interactivo */
+        #view-2d-container {
+            position: fixed;
+            inset: 0;
+            z-index: 5;
+            background-color: #0b0f19;
+            background-image:
+                radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+            background-size: 28px 28px;
+            overflow: hidden;
+            cursor: grab;
+        }
+        #view-2d-container:active {
+            cursor: grabbing;
+        }
+        #view-2d-world {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform-origin: 0 0;
+            will-change: transform;
+        }
+        #view-2d-svg {
+            position: absolute;
+            top: -5000px;
+            left: -5000px;
+            width: 10000px;
+            height: 10000px;
+            pointer-events: none;
+            overflow: visible;
+        }
+        .node-2d {
+            position: absolute;
+            border-radius: 14px;
+            box-sizing: border-box;
+            cursor: move;
+            transition: box-shadow 0.15s, border-color 0.15s;
+            display: flex;
+            flex-direction: column;
+        }
+        .node-2d.selected {
+            box-shadow: 0 0 0 2px #38bdf8, 0 12px 28px rgba(0, 0, 0, 0.55) !important;
+        }
+        .node-2d-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #f8fafc;
+            border-radius: 12px 12px 0 0;
+        }
+        .node-2d-title {
+            white-space: normal;
+            overflow-wrap: anywhere;
+            line-height: 1.25;
+            flex: 1;
+        }
+        .node-2d-action {
+            width: 20px;
+            height: 20px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            background: rgba(15, 23, 42, 0.55);
+            color: #e2e8f0;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .node-2d-action:hover {
+            background: rgba(56, 189, 248, 0.85);
+            color: #0f172a;
+        }
+
+        /* Scrollbar sutil */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100">
+
+    <!-- ================== CAPA 3D (Three.js) ================== -->
+    <div id="canvas-container"></div>
+    <div id="labels-container"></div>
+
+    <!-- ================== CAPA 2D (Lienzo Plano Fácil) ================== -->
+    <div id="view-2d-container" class="hidden">
+        <div id="view-2d-world">
+            <svg id="view-2d-svg" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <marker id="arrow-default" markerWidth="10" markerHeight="10" refX="9" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" fill="#94a3b8" />
+                    </marker>
+                    <marker id="arrow-selected" markerWidth="10" markerHeight="10" refX="9" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" fill="#fbbf24" />
+                    </marker>
+                </defs>
+                <g id="svg-edges-layer"></g>
+            </svg>
+            <div id="nodes-2d-layer"></div>
+        </div>
+    </div>
+
+    <!-- ================== BARRA SUPERIOR (Toolbar) ================== -->
+    <header class="fixed top-3 left-3 right-3 z-30 flex items-center justify-between gap-2 pointer-events-none">
+        <!-- Izquierda: Marca + Toggle 3D / 2D -->
+        <div class="flex items-center gap-2 pointer-events-auto bg-slate-900/85 backdrop-blur-xl border border-slate-700/70 rounded-2xl p-1.5 shadow-xl">
+            <div class="hidden sm:flex items-center gap-2 pl-2.5 pr-2 border-r border-slate-700/70">
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></span>
+                <span class="text-xs font-bold tracking-tight text-white">Arquitectura</span>
+            </div>
+            <!-- Interruptor 3D | 2D -->
+            <div class="flex items-center bg-slate-950/70 rounded-xl p-0.5 border border-slate-800">
+                <button id="mode-3d-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-sky-600 text-white shadow-sm">
+                    3D
+                </button>
+                <button id="mode-2d-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white">
+                    2D Fácil
+                </button>
+            </div>
+        </div>
+
+        <!-- Centro: Botones de navegación (Ver Todo, Enfocar, Crear) -->
+        <div class="flex items-center gap-1.5 pointer-events-auto bg-slate-900/85 backdrop-blur-xl border border-slate-700/70 rounded-2xl p-1.5 shadow-xl overflow-x-auto max-w-[58vw]">
+            <button id="fit-all-btn" title="Atajo: R o Espacio" class="bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-200 text-xs font-semibold px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
+                <span>⊞</span> Ver Todo <kbd class="hidden md:inline text-[9px] bg-slate-900/70 px-1 py-0.5 rounded text-sky-300">R</kbd>
+            </button>
+            <button id="focus-node-btn" title="Atajo: F" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium px-2.5 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap disabled:opacity-40" disabled>
+                <span>◎</span> Enfocar
+            </button>
+            <div class="w-px h-5 bg-slate-700/70 mx-0.5"></div>
+            <button id="add-root-btn" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-2.5 py-1.5 rounded-xl transition whitespace-nowrap">
+                ＋ Caja
+            </button>
+            <button id="connect-mode-btn" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium px-2.5 py-1.5 rounded-xl transition whitespace-nowrap">
+                ↗ Flecha
+            </button>
+        </div>
+
+        <!-- Derecha: Datos JSON + Toggle Inspector -->
+        <div class="flex items-center gap-1.5 pointer-events-auto bg-slate-900/85 backdrop-blur-xl border border-slate-700/70 rounded-2xl p-1.5 shadow-xl">
+            <button id="export-json-btn" title="Exportar JSON" class="hidden sm:inline-flex bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 text-xs font-medium px-2.5 py-1.5 rounded-xl transition">
+                ⬇ JSON
+            </button>
+            <button id="import-json-btn" title="Importar JSON" class="hidden sm:inline-flex bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium px-2.5 py-1.5 rounded-xl transition">
+                ⬆
+            </button>
+            <input id="import-file-input" type="file" accept=".json" class="hidden">
+            <button id="toggle-inspector-btn" title="Mostrar/Ocultar Inspector" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium px-2.5 py-1.5 rounded-xl transition">
+                ⚙
+            </button>
+        </div>
+    </header>
+
+    <!-- Banner Flotante de Modo Conectar -->
+    <div id="connect-banner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-30 bg-amber-500/20 backdrop-blur-md border border-amber-400/50 text-amber-100 rounded-xl px-4 py-2 text-xs shadow-xl flex items-center gap-3">
+        <span class="font-semibold">🔗 Modo Conectar:</span>
+        <span id="connect-hint">Haz clic en la caja de origen.</span>
+        <button id="cancel-connect-btn" class="underline hover:text-white font-medium ml-1">Cancelar</button>
+    </div>
+
+    <!-- ================== PANEL INSPECTOR DERECHO ================== -->
+    <aside id="inspector-panel" class="fixed top-16 right-3 bottom-14 z-20 w-72 max-w-[calc(100vw-1.5rem)] bg-slate-900/88 backdrop-blur-xl border border-slate-700/70 rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-transform duration-300 translate-x-0">
+        <div class="px-3.5 py-2.5 border-b border-slate-800 flex items-center justify-between">
+            <h2 class="text-xs font-bold text-slate-200 tracking-tight">Inspector</h2>
+            <span id="save-status" class="text-[10px] text-emerald-400/90 font-medium">● Guardado</span>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-3.5 space-y-4">
+            <!-- Estado vacío cuando no hay nada seleccionado -->
+            <div id="empty-inspector" class="text-center py-8 px-3 space-y-2">
+                <div class="text-2xl opacity-60">📦</div>
+                <p class="text-xs text-slate-300 font-medium">Ninguna caja seleccionada</p>
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                    Haz clic en una caja o flecha para editarla. Usa <strong>2D Fácil</strong> arriba si quieres organizar sub-cajas rápidamente.
+                </p>
+            </div>
+
+            <!-- Propiedades del Nodo Seleccionado -->
+            <div id="node-inspector" class="space-y-3 hidden">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-semibold uppercase tracking-wider text-sky-400">Caja seleccionada</span>
+                    <span id="node-children-badge" class="text-[10px] bg-slate-800 border border-slate-700 px-2 py-0.5 rounded-full text-slate-300">0 hijos</span>
+                </div>
+
+                <!-- Renombrar -->
+                <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Nombre</label>
+                    <input id="node-name-input" type="text" class="w-full bg-slate-950/90 border border-slate-700 focus:border-sky-400 focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-white" placeholder="Nombre de la caja">
+                </div>
+
+                <!-- Color -->
+                <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Color</label>
+                    <div class="flex items-center gap-2">
+                        <input id="node-color-input" type="color" class="w-8 h-7 rounded cursor-pointer bg-transparent border-0 p-0">
+                        <div class="flex gap-1.5 flex-wrap">
+                            <button class="color-swatch w-5 h-5 rounded-full border border-white/20" style="background:#38bdf8" data-color="#38bdf8"></button>
+                            <button class="color-swatch w-5 h-5 rounded-full border border-white/20" style="background:#818cf8" data-color="#818cf8"></button>
+                            <button class="color-swatch w-5 h-5 rounded-full border border-white/20" style="background:#10b981" data-color="#10b981"></button>
+                            <button class="color-swatch w-5 h-5 rounded-full border border-white/20" style="background:#fbbf24" data-color="#fbbf24"></button>
+                            <button class="color-swatch w-5 h-5 rounded-full border border-white/20" style="background:#f43f5e" data-color="#f43f5e"></button>
+                            <button class="color-swatch w-5 h-5 rounded-full border border-white/20" style="background:#c084fc" data-color="#c084fc"></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Acciones Rápidas -->
+                <div class="space-y-1.5 pt-1">
+                    <button id="add-child-btn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium py-2 rounded-lg transition flex items-center justify-center gap-1.5">
+                        <span>＋</span> Agregar Sub-caja dentro
+                    </button>
+                    <button id="toggle-expand-btn" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-medium py-2 rounded-lg transition flex items-center justify-center gap-2">
+                        <span id="expand-icon">⤢</span> <span id="expand-text">Expandir contenedor</span>
+                    </button>
+                    <button id="quick-connect-from-btn" class="w-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-200 text-xs font-medium py-2 rounded-lg transition flex items-center justify-center gap-1.5">
+                        <span>↗</span> Conectar flecha a...
+                    </button>
+                    <button id="delete-node-btn" class="w-full bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/35 text-rose-300 text-xs font-medium py-1.5 rounded-lg transition">
+                        Eliminar caja (y sus hijos)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Propiedades de Flecha Seleccionada -->
+            <div id="edge-inspector" class="space-y-2.5 hidden">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-amber-400">Relación (Flecha)</span>
+                <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Etiqueta</label>
+                    <input id="edge-label-input" type="text" class="w-full bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-white" placeholder="Ej: HTTP / REST">
+                </div>
+                <button id="delete-edge-btn" class="w-full bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/35 text-rose-300 text-xs font-medium py-1.5 rounded-lg transition">
+                    Eliminar flecha
+                </button>
+            </div>
+
+            <!-- Lista de Conexiones -->
+            <div class="pt-3 border-t border-slate-800 space-y-1.5">
+                <h3 class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Conexiones (<span id="edges-count">0</span>)</h3>
+                <div id="edges-list" class="space-y-1 max-h-36 overflow-y-auto text-[11px]"></div>
+            </div>
+
+            <!-- Reset ejemplo -->
+            <div class="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
+                <button id="reset-demo-btn" class="w-full text-[11px] text-slate-400 hover:text-slate-200 underline py-1">
+                    Restaurar ejemplo inicial
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Toast de notificaciones (sin alert()) -->
+    <div id="toast" class="fixed bottom-14 left-4 z-40 bg-slate-800/95 backdrop-blur border border-slate-600 text-slate-100 text-xs font-medium px-4 py-2 rounded-xl shadow-xl opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+    <!-- Barra inferior de ayuda contextual -->
+    <footer id="help-footer" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 max-w-[95vw] bg-slate-900/85 backdrop-blur-md border border-slate-700/60 px-4 py-1.5 rounded-full shadow-lg text-[11px] text-slate-300 flex items-center gap-3 whitespace-nowrap overflow-x-auto">
+        <span><strong class="text-sky-400">R / Espacio:</strong> Ver Todo</span>
+        <span class="text-slate-600">|</span>
+        <span><strong class="text-sky-400">F:</strong> Enfocar</span>
+        <span class="text-slate-600">|</span>
+        <span><strong class="text-sky-400">Doble click:</strong> Expandir</span>
+        <span class="text-slate-600">|</span>
+        <span><strong class="text-sky-400">Arrastrar:</strong> Mover nodo</span>
+    </footer>
+
+    <script>
+    (() => {
+        const STORAGE_KEY = 'diagrama_3d_2d_v2';
+
+        // ============================================================
+        // 1. DATOS INICIALES (Arquitectura Full-Stack)
+        // ============================================================
+        const DEFAULT_DATA = {
+            nodes: [
+                { id: 'root-sys', name: 'Sistema Web Full-Stack', parentId: null, pos: { x: 0, y: 1.5, z: 0 }, color: '#38bdf8', expanded: true },
+                { id: 'fe-react', name: 'Frontend (React)', parentId: 'root-sys', pos: { x: -4.8, y: 0, z: 0.4 }, color: '#06b6d4', expanded: false },
+                { id: 'be-laravel', name: 'Backend (Laravel)', parentId: 'root-sys', pos: { x: 0.1, y: 0, z: 0 }, color: '#f43f5e', expanded: true },
+                { id: 'db-mysql', name: 'Base de Datos (MySQL)', parentId: 'root-sys', pos: { x: 5.2, y: 0, z: -0.3 }, color: '#10b981', expanded: false },
+                // Sub-cajas dentro de Backend (Laravel)
+                { id: 'be-api', name: 'API REST', parentId: 'be-laravel', pos: { x: -1.8, y: 0.1, z: 0.6 }, color: '#fb923c', expanded: false },
+                { id: 'be-auth', name: 'Auth (Sanctum)', parentId: 'be-laravel', pos: { x: 0.2, y: 0.3, z: -0.9 }, color: '#c084fc', expanded: false },
+                { id: 'be-ctrl', name: 'Controladores', parentId: 'be-laravel', pos: { x: 1.9, y: -0.1, z: 0.7 }, color: '#fbbf24', expanded: false }
+            ],
+            edges: [
+                { id: 'e1', source: 'fe-react', target: 'be-laravel', label: 'HTTPS / JSON' },
+                { id: 'e2', source: 'be-laravel', target: 'db-mysql', label: 'Eloquent ORM' },
+                { id: 'e3', source: 'be-api', target: 'be-auth', label: 'Middleware' },
+                { id: 'e4', source: 'be-api', target: 'be-ctrl', label: 'Rutas' }
+            ]
+        };
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) return parsed;
+                }
+            } catch (e) { /* usar por defecto */ }
+            return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(diagramData));
+                const s = document.getElementById('save-status');
+                s.textContent = '● Guardado';
+                s.className = 'text-[10px] text-emerald-400/90 font-medium';
+            } catch (e) { /* ignorar si localStorage está bloqueado */ }
+        }
+
+        let diagramData = loadData();
+        let currentMode = '3d'; // '3d' o '2d'
+        let selectedNodeId = null;
+        let selectedEdgeId = null;
+        let connectMode = false;
+        let connectSourceId = null;
+
+        // ============================================================
+        // 2. CONFIGURACIÓN THREE.JS (VISTA 3D)
+        // ============================================================
+        const container = document.getElementById('canvas-container');
+        const labelsContainer = document.getElementById('labels-container');
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b0f19);
+        scene.fog = new THREE.FogExp2(0x0b0f19, 0.016);
+
+        const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 250);
+        camera.position.set(0, 11, 22);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.07;
+        controls.maxDistance = 85;
+        controls.minDistance = 2;
+
+        scene.add(new THREE.AmbientLight(0xcbd5e1, 0.7));
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+        dirLight.position.set(12, 22, 14);
+        scene.add(dirLight);
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.35);
+        rimLight.position.set(-15, 8, -12);
+        scene.add(rimLight);
+
+        const gridHelper = new THREE.GridHelper(70, 70, 0x1e293b, 0x131c2e);
+        gridHelper.position.y = -3.5;
+        scene.add(gridHelper);
+
+        const nodesGroup = new THREE.Group();
+        const edgesGroup = new THREE.Group();
+        scene.add(nodesGroup);
+        scene.add(edgesGroup);
+
+        const nodeObjects = new Map();
+        const edgeObjects = new Map();
+
+        let camLerpTargetPos = null;
+        let camLerpTargetLook = null;
+
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        let isDraggingNode3D = false;
+        let draggedNodeId3D = null;
+        const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+        const dragOffset = new THREE.Vector3();
+        let pointerDownPos = { x: 0, y: 0 };
+
+        // ============================================================
+        // 3. HELPERS DE JERARQUÍA Y TAMAÑO
+        // ============================================================
+        const getChildren = (id) => diagramData.nodes.filter(n => n.parentId === id);
+
+        function isAncestorExpanded(node) {
+            let cur = node;
+            while (cur.parentId) {
+                const parent = diagramData.nodes.find(n => n.id === cur.parentId);
+                if (!parent || !parent.expanded) return false;
+                cur = parent;
+            }
+            return true;
+        }
+
+        function computeTargetSize(node) {
+            const children = getChildren(node.id);
+            if (!node.expanded || children.length === 0) {
+                return node.expanded
+                    ? new THREE.Vector3(3.6, 2.2, 3.0)
+                    : new THREE.Vector3(1.9, 1.1, 1.4);
+            }
+            let maxX = 1.6, maxY = 1.0, maxZ = 1.4;
+            children.forEach(ch => {
+                const cs = computeTargetSize(ch);
+                maxX = Math.max(maxX, Math.abs(ch.pos.x) + cs.x / 2 + 1.1);
+                maxY = Math.max(maxY, Math.abs(ch.pos.y) + cs.y / 2 + 0.9);
+                maxZ = Math.max(maxZ, Math.abs(ch.pos.z) + cs.z / 2 + 1.1);
+            });
+            return new THREE.Vector3(maxX * 2, maxY * 2, maxZ * 2);
+        }
+
+        function getWorldPosition(node) {
+            const v = new THREE.Vector3(node.pos.x, node.pos.y, node.pos.z);
+            let cur = node;
+            while (cur.parentId) {
+                const parent = diagramData.nodes.find(n => n.id === cur.parentId);
+                if (!parent) break;
+                v.add(new THREE.Vector3(parent.pos.x, parent.pos.y, parent.pos.z));
+                cur = parent;
+            }
+            return v;
+        }
+
+        // ============================================================
+        // 4. ENCUADRAR TODO (FIT ALL / VER TODO) Y ENFOCAR NODO
+        // ============================================================
+        function fitAll() {
+            if (currentMode === '2d') {
+                fitAll2D();
+                return;
+            }
+            const visibleNodes = diagramData.nodes.filter(n => isAncestorExpanded(n));
+            if (visibleNodes.length === 0) return;
+
+            const box = new THREE.Box3();
+            visibleNodes.forEach(n => {
+                const p = getWorldPosition(n);
+                const s = computeTargetSize(n);
+                box.expandByPoint(new THREE.Vector3(p.x - s.x / 2, p.y - s.y / 2, p.z - s.z / 2));
+                box.expandByPoint(new THREE.Vector3(p.x + s.x / 2, p.y + s.y / 2, p.z + s.z / 2));
+            });
+
+            const center = new THREE.Vector3();
+            const size = new THREE.Vector3();
+            box.getCenter(center);
+            box.getSize(size);
+
+            const maxDim = Math.max(size.x, size.y, size.z, 4);
+            const fov = camera.fov * (Math.PI / 180);
+            let cameraDist = Math.abs(maxDim / (2 * Math.tan(fov / 2))) * 1.45;
+            cameraDist = Math.max(cameraDist, 8);
+
+            camLerpTargetLook = center.clone();
+            camLerpTargetPos = center.clone().add(new THREE.Vector3(cameraDist * 0.3, cameraDist * 0.58, cameraDist * 0.95));
+            showToast('Vista encuadrada');
+        }
+
+        function focusCameraOnNode(node) {
+            if (!node) return;
+            if (currentMode === '2d') {
+                const wp = getWorldPosition(node);
+                pan2D.x = window.innerWidth / 2 - wp.x * PX_PER_UNIT * zoom2D;
+                pan2D.y = window.innerHeight / 2 - wp.z * PX_PER_UNIT * zoom2D;
+                apply2DTransform();
+                return;
+            }
+            const worldPos = getWorldPosition(node);
+            const size = computeTargetSize(node);
+            const dist = Math.max(size.x, size.y, size.z) * 1.85 + 4;
+            camLerpTargetLook = worldPos.clone();
+            camLerpTargetPos = worldPos.clone().add(new THREE.Vector3(dist * 0.4, dist * 0.65, dist));
+        }
+
+        // ============================================================
+        // 5. RECONSTRUIR ESCENA 3D + UI + 2D
+        // ============================================================
+        function rebuildAll() {
+            saveData();
+            rebuildScene3D();
+            render2D();
+            updateInspector();
+        }
+
+        function rebuildScene3D() {
+            while (nodesGroup.children.length > 0) nodesGroup.remove(nodesGroup.children[0]);
+            while (edgesGroup.children.length > 0) edgesGroup.remove(edgesGroup.children[0]);
+            labelsContainer.innerHTML = '';
+            nodeObjects.clear();
+            edgeObjects.clear();
+
+            diagramData.nodes.forEach(node => {
+                const targetSize = computeTargetSize(node);
+                const group = new THREE.Group();
+                group.position.copy(getWorldPosition(node));
+
+                const geo = new THREE.BoxGeometry(1, 1, 1);
+                const color = new THREE.Color(node.color);
+                const isContainer = node.expanded;
+
+                const mat = new THREE.MeshPhysicalMaterial({
+                    color,
+                    transparent: true,
+                    opacity: isContainer ? 0.11 : 0.88,
+                    roughness: isContainer ? 0.1 : 0.35,
+                    metalness: isContainer ? 0.05 : 0.15,
+                    depthWrite: !isContainer
+                });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.scale.copy(targetSize);
+                mesh.userData = { type: 'node', id: node.id };
+                group.add(mesh);
+
+                const edgesGeo = new THREE.EdgesGeometry(geo);
+                const edgesMat = new THREE.LineBasicMaterial({
+                    color: selectedNodeId === node.id ? 0xffffff : color.clone().offsetHSL(0, 0, 0.15),
+                    transparent: true,
+                    opacity: selectedNodeId === node.id ? 1 : (isContainer ? 0.78 : 0.5)
+                });
+                const edgesLine = new THREE.LineSegments(edgesGeo, edgesMat);
+                edgesLine.scale.copy(targetSize);
+                group.add(edgesLine);
+
+                const visible = isAncestorExpanded(node);
+                group.visible = visible;
+                nodesGroup.add(group);
+
+                const labelEl = document.createElement('div');
+                labelEl.className = 'node-label' + (isContainer ? ' container-label' : '') + (selectedNodeId === node.id ? ' selected' : '');
+                const childCount = getChildren(node.id).length;
+                labelEl.textContent = node.name + (childCount > 0 && !node.expanded ? ` (${childCount})` : '');
+                labelEl.style.display = visible && currentMode === '3d' ? 'block' : 'none';
+                labelsContainer.appendChild(labelEl);
+
+                nodeObjects.set(node.id, { group, mesh, edgesLine, labelEl, data: node, currentSize: targetSize.clone(), targetSize: targetSize.clone() });
+            });
+
+            diagramData.edges.forEach(edge => {
+                const edgeGroup = new THREE.Group();
+                const isSelected = selectedEdgeId === edge.id;
+                const lineColor = isSelected ? 0xfbbf24 : 0x94a3b8;
+
+                const cylGeo = new THREE.CylinderGeometry(isSelected ? 0.065 : 0.04, isSelected ? 0.065 : 0.04, 1, 8);
+                cylGeo.translate(0, 0.5, 0);
+                cylGeo.rotateX(Math.PI / 2);
+                const lineMesh = new THREE.Mesh(cylGeo, new THREE.MeshBasicMaterial({ color: lineColor }));
+                lineMesh.userData = { type: 'edge', id: edge.id };
+                edgeGroup.add(lineMesh);
+
+                const coneGeo = new THREE.ConeGeometry(isSelected ? 0.2 : 0.14, isSelected ? 0.48 : 0.36, 12);
+                coneGeo.rotateX(Math.PI / 2);
+                const coneMesh = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: lineColor }));
+                coneMesh.userData = { type: 'edge', id: edge.id };
+                edgeGroup.add(coneMesh);
+
+                edgesGroup.add(edgeGroup);
+
+                let labelEl = null;
+                if (edge.label) {
+                    labelEl = document.createElement('div');
+                    labelEl.className = 'edge-label';
+                    labelEl.textContent = edge.label;
+                    labelsContainer.appendChild(labelEl);
+                }
+                edgeObjects.set(edge.id, { group: edgeGroup, line: lineMesh, cone: coneMesh, labelEl, data: edge });
+            });
+        }
+
+        // ============================================================
+        // 6. VISTA 2D INTERACTIVA (PAN, ZOOM, ARRASTRE Y FLECHAS SVG)
+        // ============================================================
+        const view2dContainer = document.getElementById('view-2d-container');
+        const view2dWorld = document.getElementById('view-2d-world');
+        const nodes2dLayer = document.getElementById('nodes-2d-layer');
+        const svgEdgesLayer = document.getElementById('svg-edges-layer');
+
+        const PX_PER_UNIT = 56;
+        let pan2D = { x: window.innerWidth / 2 - 40, y: window.innerHeight / 2 };
+        let zoom2D = 1;
+        let isPanning2D = false;
+        let panStart2D = { x: 0, y: 0 };
+        let draggingNode2D = null;
+        let dragNode2DStart = { x: 0, y: 0, origX: 0, origZ: 0 };
+
+        function apply2DTransform() {
+            view2dWorld.style.transform = `translate(${pan2D.x}px, ${pan2D.y}px) scale(${zoom2D})`;
+        }
+
+        function fitAll2D() {
+            const visibleNodes = diagramData.nodes.filter(n => isAncestorExpanded(n));
+            if (visibleNodes.length === 0) return;
+            let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+            visibleNodes.forEach(n => {
+                const wp = getWorldPosition(n);
+                const s = computeTargetSize(n);
+                minX = Math.min(minX, wp.x - s.x / 2);
+                maxX = Math.max(maxX, wp.x + s.x / 2);
+                minZ = Math.min(minZ, wp.z - s.z / 2);
+                maxZ = Math.max(maxZ, wp.z + s.z / 2);
+            });
+            const wPx = Math.max(200, (maxX - minX) * PX_PER_UNIT + 180);
+            const hPx = Math.max(200, (maxZ - minZ) * PX_PER_UNIT + 180);
+            zoom2D = Math.min(1.4, Math.max(0.25, Math.min((window.innerWidth - 180) / wPx, (window.innerHeight - 160) / hPx)));
+            const cx = ((minX + maxX) / 2) * PX_PER_UNIT;
+            const cz = ((minZ + maxZ) / 2) * PX_PER_UNIT;
+            pan2D.x = (window.innerWidth - 140) / 2 - cx * zoom2D;
+            pan2D.y = window.innerHeight / 2 - cz * zoom2D;
+            apply2DTransform();
+            showToast('Vista 2D encuadrada');
+        }
+
+        function getDepth(node) {
+            let d = 0, cur = node;
+            while (cur.parentId) {
+                d++;
+                cur = diagramData.nodes.find(n => n.id === cur.parentId);
+                if (!cur) break;
+            }
+            return d;
+        }
+
+        function render2D() {
+            if (currentMode !== '2d') return;
+            nodes2dLayer.innerHTML = '';
+            svgEdgesLayer.innerHTML = '';
+
+            // Ordenar por profundidad para que los contenedores queden detrás de sus hijos
+            const visibleNodes = diagramData.nodes
+                .filter(n => isAncestorExpanded(n))
+                .sort((a, b) => getDepth(a) - getDepth(b));
+
+            visibleNodes.forEach(node => {
+                const wp = getWorldPosition(node);
+                const size = computeTargetSize(node);
+                const w = Math.max(node.expanded ? 180 : 156, size.x * PX_PER_UNIT);
+                const h = Math.max(node.expanded ? 110 : 54, size.z * PX_PER_UNIT);
+                const left = wp.x * PX_PER_UNIT - w / 2;
+                const top = wp.z * PX_PER_UNIT - h / 2;
+
+                const el = document.createElement('div');
+                el.className = 'node-2d' + (selectedNodeId === node.id ? ' selected' : '');
+                el.style.left = `${left}px`;
+                el.style.top = `${top}px`;
+                el.style.minWidth = `${w}px`;
+                if (node.expanded) {
+                    el.style.width = `${w}px`;
+                    el.style.height = `${h}px`;
+                } else {
+                    el.style.minHeight = `${h}px`;
+                }
+                el.style.border = `1.5px solid ${node.color}`;
+                el.style.background = node.expanded
+                    ? `${node.color}18`
+                    : `linear-gradient(145deg, ${node.color}40, rgba(15, 23, 42, 0.92))`;
+                el.style.boxShadow = node.expanded ? 'none' : '0 8px 20px rgba(0,0,0,0.45)';
+                el.style.zIndex = 10 + getDepth(node) * 2;
+
+                const childCount = getChildren(node.id).length;
+                const fullTitle = `${node.name}${childCount > 0 && !node.expanded ? ` (${childCount})` : ''}`;
+                const header = document.createElement('div');
+                header.className = 'node-2d-header';
+                header.innerHTML = `
+                    <span class="node-2d-title">${fullTitle}</span>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button class="node-2d-action btn-2d-add" title="Agregar sub-caja dentro">＋</button>
+                        <button class="node-2d-action btn-2d-toggle" title="${node.expanded ? 'Contraer' : 'Expandir'}">${node.expanded ? '⤡' : '⤢'}</button>
+                    </div>
+                `;
+                el.appendChild(header);
+
+                // Botón + directo para añadir sub-caja
+                header.querySelector('.btn-2d-add').addEventListener('pointerdown', (e) => {
+                    e.stopPropagation();
+                    addChildToNode(node.id);
+                });
+                // Botón expandir / contraer
+                header.querySelector('.btn-2d-toggle').addEventListener('pointerdown', (e) => {
+                    e.stopPropagation();
+                    node.expanded = !node.expanded;
+                    selectedNodeId = node.id;
+                    rebuildAll();
+                });
+
+                // Selección / Conexión / Arrastre 2D
+                el.addEventListener('pointerdown', (e) => {
+                    e.stopPropagation();
+                    if (connectMode) {
+                        handleConnectClick(node.id);
+                        return;
+                    }
+                    selectedNodeId = node.id;
+                    selectedEdgeId = null;
+                    draggingNode2D = node;
+                    dragNode2DStart = { x: e.clientX, y: e.clientY, origX: node.pos.x, origZ: node.pos.z };
+                    updateInspector();
+                    // Actualizar resaltado visual rápido
+                    document.querySelectorAll('.node-2d').forEach(n => n.classList.remove('selected'));
+                    el.classList.add('selected');
+                });
+
+                el.addEventListener('dblclick', (e) => {
+                    e.stopPropagation();
+                    node.expanded = !node.expanded;
+                    selectedNodeId = node.id;
+                    rebuildAll();
+                });
+
+                nodes2dLayer.appendChild(el);
+            });
+
+            // Dibujar flechas SVG
+            diagramData.edges.forEach(edge => {
+                const s = diagramData.nodes.find(n => n.id === edge.source);
+                const t = diagramData.nodes.find(n => n.id === edge.target);
+                if (!s || !t || !isAncestorExpanded(s) || !isAncestorExpanded(t)) return;
+
+                const sp = getWorldPosition(s);
+                const tp = getWorldPosition(t);
+                const x1 = sp.x * PX_PER_UNIT + 5000;
+                const y1 = sp.z * PX_PER_UNIT + 5000;
+                const x2 = tp.x * PX_PER_UNIT + 5000;
+                const y2 = tp.z * PX_PER_UNIT + 5000;
+
+                const isSelected = selectedEdgeId === edge.id;
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', x1);
+                line.setAttribute('y1', y1);
+                line.setAttribute('x2', x2);
+                line.setAttribute('y2', y2);
+                line.setAttribute('stroke', isSelected ? '#fbbf24' : '#94a3b8');
+                line.setAttribute('stroke-width', isSelected ? '3' : '2');
+                line.setAttribute('marker-end', isSelected ? 'url(#arrow-selected)' : 'url(#arrow-default)');
+                line.style.pointerEvents = 'stroke';
+                line.style.cursor = 'pointer';
+                line.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectedEdgeId = edge.id;
+                    selectedNodeId = null;
+                    rebuildAll();
+                });
+                svgEdgesLayer.appendChild(line);
+
+                if (edge.label) {
+                    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    text.setAttribute('x', (x1 + x2) / 2);
+                    text.setAttribute('y', (y1 + y2) / 2 - 8);
+                    text.setAttribute('text-anchor', 'middle');
+                    text.setAttribute('fill', '#fde68a');
+                    text.setAttribute('font-size', '11');
+                    text.setAttribute('font-weight', '600');
+                    text.textContent = edge.label;
+                    svgEdgesLayer.appendChild(text);
+                }
+            });
+
+            apply2DTransform();
+        }
+
+        // Eventos Pan & Zoom del lienzo 2D
+        view2dContainer.addEventListener('pointerdown', (e) => {
+            if (e.target === view2dContainer || e.target === view2dWorld) {
+                isPanning2D = true;
+                panStart2D = { x: e.clientX - pan2D.x, y: e.clientY - pan2D.y };
+            }
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (currentMode !== '2d') return;
+            if (draggingNode2D) {
+                const dx = (e.clientX - dragNode2DStart.x) / (PX_PER_UNIT * zoom2D);
+                const dz = (e.clientY - dragNode2DStart.y) / (PX_PER_UNIT * zoom2D);
+                draggingNode2D.pos.x = +(dragNode2DStart.origX + dx).toFixed(2);
+                draggingNode2D.pos.z = +(dragNode2DStart.origZ + dz).toFixed(2);
+                render2D();
+            } else if (isPanning2D) {
+                pan2D.x = e.clientX - panStart2D.x;
+                pan2D.y = e.clientY - panStart2D.y;
+                apply2DTransform();
+            }
+        });
+
+        window.addEventListener('pointerup', () => {
+            if (draggingNode2D) {
+                draggingNode2D = null;
+                saveData();
+                rebuildScene3D();
+            }
+            isPanning2D = false;
+        });
+
+        view2dContainer.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const factor = e.deltaY > 0 ? 0.9 : 1.1;
+            const newZoom = Math.min(2.5, Math.max(0.25, zoom2D * factor));
+            const mx = e.clientX;
+            const my = e.clientY;
+            pan2D.x = mx - (mx - pan2D.x) * (newZoom / zoom2D);
+            pan2D.y = my - (my - pan2D.y) * (newZoom / zoom2D);
+            zoom2D = newZoom;
+            apply2DTransform();
+        }, { passive: false });
+
+        // ============================================================
+        // 7. INSPECTOR DERECHO Y ACCIONES
+        // ============================================================
+        function updateInspector() {
+            const emptyEl = document.getElementById('empty-inspector');
+            const nodeEl = document.getElementById('node-inspector');
+            const edgeEl = document.getElementById('edge-inspector');
+            const focusBtn = document.getElementById('focus-node-btn');
+
+            if (selectedNodeId) {
+                const node = diagramData.nodes.find(n => n.id === selectedNodeId);
+                if (node) {
+                    emptyEl.classList.add('hidden');
+                    nodeEl.classList.remove('hidden');
+                    edgeEl.classList.add('hidden');
+                    focusBtn.disabled = false;
+
+                    document.getElementById('node-name-input').value = node.name;
+                    document.getElementById('node-color-input').value = node.color;
+                    const count = getChildren(node.id).length;
+                    document.getElementById('node-children-badge').textContent = `${count} hijo${count === 1 ? '' : 's'}`;
+                    document.getElementById('expand-text').textContent = node.expanded ? 'Contraer contenedor' : 'Expandir contenedor';
+                    document.getElementById('expand-icon').textContent = node.expanded ? '⤡' : '⤢';
+                }
+            } else if (selectedEdgeId) {
+                const edge = diagramData.edges.find(e => e.id === selectedEdgeId);
+                if (edge) {
+                    emptyEl.classList.add('hidden');
+                    nodeEl.classList.add('hidden');
+                    edgeEl.classList.remove('hidden');
+                    focusBtn.disabled = true;
+                    document.getElementById('edge-label-input').value = edge.label || '';
+                }
+            } else {
+                emptyEl.classList.remove('hidden');
+                nodeEl.classList.add('hidden');
+                edgeEl.classList.add('hidden');
+                focusBtn.disabled = true;
+            }
+
+            // Lista de flechas
+            document.getElementById('edges-count').textContent = diagramData.edges.length;
+            const listEl = document.getElementById('edges-list');
+            listEl.innerHTML = '';
+            diagramData.edges.forEach(e => {
+                const s = diagramData.nodes.find(n => n.id === e.source);
+                const t = diagramData.nodes.find(n => n.id === e.target);
+                if (!s || !t) return;
+                const item = document.createElement('div');
+                item.className = `px-2 py-1 rounded-lg cursor-pointer transition truncate ${selectedEdgeId === e.id ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40' : 'bg-slate-800/50 hover:bg-slate-700/60 text-slate-300'}`;
+                item.textContent = `${s.name} → ${t.name}`;
+                item.onclick = () => {
+                    selectedEdgeId = e.id;
+                    selectedNodeId = null;
+                    rebuildAll();
+                };
+                listEl.appendChild(item);
+            });
+        }
+
+        function addChildToNode(parentId) {
+            const parent = diagramData.nodes.find(n => n.id === parentId);
+            if (!parent) return;
+            parent.expanded = true;
+            const count = getChildren(parent.id).length;
+            const id = 'node-' + Date.now();
+            diagramData.nodes.push({
+                id,
+                name: `Sub-caja ${count + 1}`,
+                parentId: parent.id,
+                pos: { x: +((count % 3 - 1) * 2.3).toFixed(1), y: 0, z: +(Math.floor(count / 3) * 1.7 - 0.5).toFixed(1) },
+                color: '#818cf8',
+                expanded: false
+            });
+            selectedNodeId = id;
+            rebuildAll();
+            showToast(`Sub-caja añadida en "${parent.name}"`);
+        }
+
+        function handleConnectClick(clickedId) {
+            if (!connectSourceId) {
+                connectSourceId = clickedId;
+                const src = diagramData.nodes.find(n => n.id === clickedId);
+                document.getElementById('connect-hint').textContent = `Origen: "${src.name}". Elige el destino.`;
+            } else if (connectSourceId !== clickedId) {
+                const newEdge = { id: 'edge-' + Date.now(), source: connectSourceId, target: clickedId, label: 'Conecta' };
+                diagramData.edges.push(newEdge);
+                selectedEdgeId = newEdge.id;
+                selectedNodeId = null;
+                toggleConnectMode(false);
+                rebuildAll();
+                showToast('Flecha creada');
+            }
+        }
+
+        function toggleConnectMode(force, presetSource = null) {
+            connectMode = typeof force === 'boolean' ? force : !connectMode;
+            connectSourceId = presetSource;
+            const banner = document.getElementById('connect-banner');
+            const btn = document.getElementById('connect-mode-btn');
+            if (connectMode) {
+                banner.classList.remove('hidden');
+                btn.classList.add('bg-amber-600', 'text-white', 'border-amber-400');
+                const hint = presetSource
+                    ? `Origen: "${diagramData.nodes.find(n => n.id === presetSource)?.name}". Elige destino.`
+                    : 'Haz clic en la caja de origen.';
+                document.getElementById('connect-hint').textContent = hint;
+            } else {
+                banner.classList.add('hidden');
+                btn.classList.remove('bg-amber-600', 'text-white', 'border-amber-400');
+            }
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            const b3 = document.getElementById('mode-3d-btn');
+            const b2 = document.getElementById('mode-2d-btn');
+            if (mode === '2d') {
+                b2.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-sky-600 text-white shadow-sm';
+                b3.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white';
+                view2dContainer.classList.remove('hidden');
+                labelsContainer.style.display = 'none';
+                render2D();
+                fitAll2D();
+            } else {
+                b3.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-sky-600 text-white shadow-sm';
+                b2.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white';
+                view2dContainer.classList.add('hidden');
+                labelsContainer.style.display = 'block';
+                rebuildScene3D();
+            }
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.style.opacity = '1';
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => { t.style.opacity = '0'; }, 2200);
+        }
+
+        // Conectar botones de la UI
+        document.getElementById('mode-3d-btn').addEventListener('click', () => setMode('3d'));
+        document.getElementById('mode-2d-btn').addEventListener('click', () => setMode('2d'));
+        document.getElementById('fit-all-btn').addEventListener('click', fitAll);
+        document.getElementById('focus-node-btn').addEventListener('click', () => {
+            const node = diagramData.nodes.find(n => n.id === selectedNodeId);
+            if (node) focusCameraOnNode(node);
+        });
+        document.getElementById('connect-mode-btn').addEventListener('click', () => toggleConnectMode());
+        document.getElementById('cancel-connect-btn').addEventListener('click', () => toggleConnectMode(false));
+        document.getElementById('quick-connect-from-btn').addEventListener('click', () => {
+            if (selectedNodeId) toggleConnectMode(true, selectedNodeId);
+        });
+
+        document.getElementById('add-root-btn').addEventListener('click', () => {
+            const id = 'node-' + Date.now();
+            const n = { id, name: 'Nueva Caja', parentId: null, pos: { x: +(Math.random() * 6 - 3).toFixed(1), y: 1.5, z: +(Math.random() * 4 - 2).toFixed(1) }, color: '#38bdf8', expanded: false };
+            diagramData.nodes.push(n);
+            selectedNodeId = id;
+            rebuildAll();
+            focusCameraOnNode(n);
+            showToast('Caja raíz agregada');
+        });
+        document.getElementById('add-child-btn').addEventListener('click', () => {
+            if (selectedNodeId) addChildToNode(selectedNodeId);
+        });
+        document.getElementById('toggle-expand-btn').addEventListener('click', () => {
+            const n = diagramData.nodes.find(nd => nd.id === selectedNodeId);
+            if (!n) return;
+            n.expanded = !n.expanded;
+            rebuildAll();
+            focusCameraOnNode(n);
+        });
+        document.getElementById('node-name-input').addEventListener('input', (e) => {
+            const n = diagramData.nodes.find(nd => nd.id === selectedNodeId);
+            if (!n) return;
+            n.name = e.target.value;
+            rebuildAll();
+        });
+        const applyColor = (c) => {
+            const n = diagramData.nodes.find(nd => nd.id === selectedNodeId);
+            if (!n) return;
+            n.color = c;
+            document.getElementById('node-color-input').value = c;
+            rebuildAll();
+        };
+        document.getElementById('node-color-input').addEventListener('input', (e) => applyColor(e.target.value));
+        document.querySelectorAll('.color-swatch').forEach(b => b.addEventListener('click', () => applyColor(b.dataset.color)));
+
+        function deleteRecursive(id) {
+            getChildren(id).forEach(c => deleteRecursive(c.id));
+            diagramData.nodes = diagramData.nodes.filter(n => n.id !== id);
+            diagramData.edges = diagramData.edges.filter(e => e.source !== id && e.target !== id);
+        }
+        document.getElementById('delete-node-btn').addEventListener('click', () => {
+            if (!selectedNodeId) return;
+            deleteRecursive(selectedNodeId);
+            selectedNodeId = null;
+            rebuildAll();
+            showToast('Caja eliminada');
+        });
+        document.getElementById('edge-label-input').addEventListener('input', (e) => {
+            const ed = diagramData.edges.find(x => x.id === selectedEdgeId);
+            if (!ed) return;
+            ed.label = e.target.value;
+            rebuildAll();
+        });
+        document.getElementById('delete-edge-btn').addEventListener('click', () => {
+            diagramData.edges = diagramData.edges.filter(e => e.id !== selectedEdgeId);
+            selectedEdgeId = null;
+            rebuildAll();
+            showToast('Flecha eliminada');
+        });
+
+        // Toggle Inspector
+        const inspectorPanel = document.getElementById('inspector-panel');
+        document.getElementById('toggle-inspector-btn').addEventListener('click', () => {
+            inspectorPanel.classList.toggle('translate-x-[115%]');
+        });
+
+        // Exportar / Importar / Resetear ejemplo
+        document.getElementById('export-json-btn').addEventListener('click', () => {
+            const blob = new Blob([JSON.stringify(diagramData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'diagrama-3d-2d.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Exportado como diagrama-3d-2d.json');
+        });
+        document.getElementById('import-json-btn').addEventListener('click', () => document.getElementById('import-file-input').click());
+        document.getElementById('import-file-input').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const p = JSON.parse(ev.target.result);
+                    if (Array.isArray(p.nodes) && Array.isArray(p.edges)) {
+                        diagramData = p;
+                        selectedNodeId = null;
+                        selectedEdgeId = null;
+                        rebuildAll();
+                        fitAll();
+                    }
+                } catch { showToast('JSON inválido'); }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        });
+        document.getElementById('reset-demo-btn').addEventListener('click', () => {
+            diagramData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            selectedNodeId = null;
+            selectedEdgeId = null;
+            rebuildAll();
+            fitAll();
+        });
+
+        // Atajos de teclado (R / Espacio = Ver Todo, F = Enfocar)
+        window.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            if (e.key === 'r' || e.key === 'R' || e.code === 'Space') {
+                e.preventDefault();
+                fitAll();
+            } else if ((e.key === 'f' || e.key === 'F') && selectedNodeId) {
+                const node = diagramData.nodes.find(n => n.id === selectedNodeId);
+                if (node) focusCameraOnNode(node);
+            } else if (e.key === 'Escape' && connectMode) {
+                toggleConnectMode(false);
+            }
+        });
+
+        // ============================================================
+        // 8. INTERACCIÓN 3D (RAYCAST, ARRASTRE, DOBLE CLIC)
+        // ============================================================
+        function getPointerNDC(event) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+        }
+        function raycastScene(event) {
+            getPointerNDC(event);
+            raycaster.setFromCamera(pointer, camera);
+            const targets = [];
+            nodeObjects.forEach(o => { if (o.group.visible) targets.push(o.mesh); });
+            edgeObjects.forEach(o => { if (o.group.visible) targets.push(o.line, o.cone); });
+            const hits = raycaster.intersectObjects(targets, false);
+            if (!hits.length) return null;
+            return hits.find(h => {
+                if (h.object.userData.type === 'node') {
+                    const n = diagramData.nodes.find(nd => nd.id === h.object.userData.id);
+                    return n && !n.expanded;
+                }
+                return true;
+            }) || hits[0];
+        }
+
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+            pointerDownPos = { x: e.clientX, y: e.clientY };
+            const hit = raycastScene(e);
+            if (hit && hit.object.userData.type === 'node' && !connectMode) {
+                const id = hit.object.userData.id;
+                const obj = nodeObjects.get(id);
+                isDraggingNode3D = true;
+                draggedNodeId3D = id;
+                controls.enabled = false;
+                dragPlane.set(new THREE.Vector3(0, 1, 0), -obj.group.position.y);
+                const pt = new THREE.Vector3();
+                raycaster.ray.intersectPlane(dragPlane, pt);
+                dragOffset.copy(obj.group.position).sub(pt);
+            }
+        });
+
+        renderer.domElement.addEventListener('pointermove', (e) => {
+            if (!isDraggingNode3D || !draggedNodeId3D) return;
+            getPointerNDC(e);
+            raycaster.setFromCamera(pointer, camera);
+            const pt = new THREE.Vector3();
+            if (raycaster.ray.intersectPlane(dragPlane, pt)) {
+                const worldPos = pt.add(dragOffset);
+                const node = diagramData.nodes.find(n => n.id === draggedNodeId3D);
+                if (!node) return;
+                let pWorld = new THREE.Vector3();
+                if (node.parentId) {
+                    const parent = diagramData.nodes.find(n => n.id === node.parentId);
+                    if (parent) pWorld = getWorldPosition(parent);
+                }
+                node.pos.x = +(worldPos.x - pWorld.x).toFixed(2);
+                node.pos.z = +(worldPos.z - pWorld.z).toFixed(2);
+                nodeObjects.forEach(o => o.targetSize.copy(computeTargetSize(o.data)));
+            }
+        });
+
+        renderer.domElement.addEventListener('pointerup', (e) => {
+            const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+            if (isDraggingNode3D) {
+                isDraggingNode3D = false;
+                draggedNodeId3D = null;
+                controls.enabled = true;
+                saveData();
+            }
+            if (dist < 5) {
+                const hit = raycastScene(e);
+                if (!hit) {
+                    if (!connectMode) {
+                        selectedNodeId = null;
+                        selectedEdgeId = null;
+                        rebuildAll();
+                    }
+                    return;
+                }
+                if (hit.object.userData.type === 'node') {
+                    const id = hit.object.userData.id;
+                    if (connectMode) return handleConnectClick(id);
+                    selectedNodeId = id;
+                    selectedEdgeId = null;
+                    rebuildAll();
+                } else if (hit.object.userData.type === 'edge') {
+                    selectedEdgeId = hit.object.userData.id;
+                    selectedNodeId = null;
+                    rebuildAll();
+                }
+            }
+        });
+
+        renderer.domElement.addEventListener('dblclick', (e) => {
+            const hit = raycastScene(e);
+            if (hit && hit.object.userData.type === 'node') {
+                const node = diagramData.nodes.find(n => n.id === hit.object.userData.id);
+                if (!node) return;
+                selectedNodeId = node.id;
+                node.expanded = !node.expanded;
+                rebuildAll();
+                focusCameraOnNode(node);
+            }
+        });
+
+        controls.addEventListener('start', () => {
+            camLerpTargetPos = null;
+            camLerpTargetLook = null;
+        });
+
+        function projectToScreen(v) {
+            const p = v.clone().project(camera);
+            return { x: (p.x * 0.5 + 0.5) * window.innerWidth, y: (-p.y * 0.5 + 0.5) * window.innerHeight, visible: p.z < 1 && p.z > -1 };
+        }
+
+        function updateEdges3D() {
+            edgeObjects.forEach(obj => {
+                const s = diagramData.nodes.find(n => n.id === obj.data.source);
+                const t = diagramData.nodes.find(n => n.id === obj.data.target);
+                if (!s || !t || !isAncestorExpanded(s) || !isAncestorExpanded(t)) {
+                    obj.group.visible = false;
+                    if (obj.labelEl) obj.labelEl.style.display = 'none';
+                    return;
+                }
+                obj.group.visible = true;
+                const pStart = nodeObjects.get(s.id).group.position.clone();
+                const pEnd = nodeObjects.get(t.id).group.position.clone();
+                const dir = pEnd.clone().sub(pStart);
+                const dist = dir.length();
+                if (dist < 0.2) { obj.group.visible = false; return; }
+                dir.normalize();
+                const startOff = Math.min(nodeObjects.get(s.id).currentSize.x * 0.35, dist * 0.35);
+                const endOff = Math.min(nodeObjects.get(t.id).currentSize.x * 0.35 + 0.2, dist * 0.35);
+                const aStart = pStart.clone().addScaledVector(dir, startOff);
+                const aEnd = pEnd.clone().addScaledVector(dir, -endOff);
+                const len = aStart.distanceTo(aEnd);
+                if (len < 0.1) { obj.group.visible = false; return; }
+
+                obj.line.position.copy(aStart);
+                obj.line.lookAt(aEnd);
+                obj.line.scale.set(1, 1, Math.max(0.05, len - 0.18));
+                obj.cone.position.copy(aEnd);
+                obj.cone.lookAt(pEnd);
+
+                if (obj.labelEl && currentMode === '3d') {
+                    const mid = aStart.clone().lerp(aEnd, 0.5);
+                    mid.y += 0.25;
+                    const sc = projectToScreen(mid);
+                    obj.labelEl.style.display = sc.visible ? 'block' : 'none';
+                    obj.labelEl.style.left = `${sc.x}px`;
+                    obj.labelEl.style.top = `${sc.y}px`;
+                } else if (obj.labelEl) {
+                    obj.labelEl.style.display = 'none';
+                }
+            });
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (currentMode === '3d') {
+                if (camLerpTargetPos && camLerpTargetLook) {
+                    camera.position.lerp(camLerpTargetPos, 0.085);
+                    controls.target.lerp(camLerpTargetLook, 0.085);
+                    if (camera.position.distanceTo(camLerpTargetPos) < 0.1) {
+                        camLerpTargetPos = null;
+                        camLerpTargetLook = null;
+                    }
+                }
+                controls.update();
+
+                nodeObjects.forEach(obj => {
+                    obj.group.position.lerp(getWorldPosition(obj.data), 0.18);
+                    obj.currentSize.lerp(obj.targetSize, 0.16);
+                    obj.mesh.scale.copy(obj.currentSize);
+                    obj.edgesLine.scale.copy(obj.currentSize);
+                    if (obj.group.visible) {
+                        const lp = obj.group.position.clone();
+                        if (obj.data.expanded) lp.y += obj.currentSize.y / 2 + 0.35;
+                        const sc = projectToScreen(lp);
+                        obj.labelEl.style.display = sc.visible ? 'block' : 'none';
+                        obj.labelEl.style.left = `${sc.x}px`;
+                        obj.labelEl.style.top = `${sc.y}px`;
+                    }
+                });
+                updateEdges3D();
+                renderer.render(scene, camera);
+            }
+        }
+
+        // Inicialización
+        rebuildAll();
+        window.onload = function () {
+            animate();
+            fitAll();
+        };
+    })();
+    </script>
+</body>
+</html>

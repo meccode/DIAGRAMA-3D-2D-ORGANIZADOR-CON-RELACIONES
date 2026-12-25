@@ -119,14 +119,20 @@
         }
         .node-2d-header {
             display: flex;
-            align-items: center;
+            align-items: flex-start;
             justify-content: space-between;
-            gap: 6px;
-            padding: 6px 10px;
+            gap: 8px;
+            padding: 8px 10px;
             font-size: 12px;
             font-weight: 600;
             color: #f8fafc;
             border-radius: 12px 12px 0 0;
+        }
+        .node-2d-title {
+            white-space: normal;
+            overflow-wrap: anywhere;
+            line-height: 1.25;
+            flex: 1;
         }
         .node-2d-action {
             width: 20px;
@@ -701,7 +707,7 @@
             visibleNodes.forEach(node => {
                 const wp = getWorldPosition(node);
                 const size = computeTargetSize(node);
-                const w = size.x * PX_PER_UNIT;
+                const w = Math.max(node.expanded ? 180 : 156, size.x * PX_PER_UNIT);
                 const h = Math.max(node.expanded ? 110 : 54, size.z * PX_PER_UNIT);
                 const left = wp.x * PX_PER_UNIT - w / 2;
                 const top = wp.z * PX_PER_UNIT - h / 2;
@@ -710,8 +716,13 @@
                 el.className = 'node-2d' + (selectedNodeId === node.id ? ' selected' : '');
                 el.style.left = `${left}px`;
                 el.style.top = `${top}px`;
-                el.style.width = `${w}px`;
-                el.style.height = `${h}px`;
+                el.style.minWidth = `${w}px`;
+                if (node.expanded) {
+                    el.style.width = `${w}px`;
+                    el.style.height = `${h}px`;
+                } else {
+                    el.style.minHeight = `${h}px`;
+                }
                 el.style.border = `1.5px solid ${node.color}`;
                 el.style.background = node.expanded
                     ? `${node.color}18`
@@ -720,10 +731,11 @@
                 el.style.zIndex = 10 + getDepth(node) * 2;
 
                 const childCount = getChildren(node.id).length;
+                const fullTitle = `${node.name}${childCount > 0 && !node.expanded ? ` (${childCount})` : ''}`;
                 const header = document.createElement('div');
                 header.className = 'node-2d-header';
                 header.innerHTML = `
-                    <span class="truncate">${node.name}${childCount > 0 && !node.expanded ? ` (${childCount})` : ''}</span>
+                    <span class="node-2d-title">${fullTitle}</span>
                     <div class="flex items-center gap-1 shrink-0">
                         <button class="node-2d-action btn-2d-add" title="Agregar sub-caja dentro">＋</button>
                         <button class="node-2d-action btn-2d-toggle" title="${node.expanded ? 'Contraer' : 'Expandir'}">${node.expanded ? '⤡' : '⤢'}</button>
