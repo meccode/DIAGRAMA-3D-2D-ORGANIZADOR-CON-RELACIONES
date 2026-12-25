@@ -5,7 +5,7 @@
 Marco Paucar
 
 
-Diagrama-3D-2D-v2
+Diagrama-3D-2D-v3
 
 Exportar
 
@@ -89,6 +89,11 @@ Exportar
             background: rgba(245, 158, 11, 0.95);
             color: #0f172a;
             border-color: #fde68a;
+        }
+        .edge-label.grouped {
+            border-color: rgba(56, 189, 248, 0.65);
+            background: rgba(15, 23, 42, 0.94);
+            color: #bae6fd;
         }
 
         /* Vista 2D Lienzo Interactivo */
@@ -202,9 +207,12 @@ Exportar
 
     <!-- ================== BARRA SUPERIOR (Toolbar) ================== -->
     <header class="fixed top-3 left-3 right-3 z-30 flex items-center justify-between gap-2 pointer-events-none">
-        <!-- Izquierda: Marca + Toggle 3D / 2D -->
+        <!-- Izquierda: Botón Plantillas + Marca + Toggle 3D / 2D -->
         <div class="flex items-center gap-2 pointer-events-auto bg-slate-900/85 backdrop-blur-xl border border-slate-700/70 rounded-2xl p-1.5 shadow-xl">
-            <div class="hidden sm:flex items-center gap-2 pl-2.5 pr-2 border-r border-slate-700/70">
+            <button id="toggle-templates-btn" title="Mostrar/Ocultar Plantillas e Historial" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium px-2.5 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
+                <span>📋</span><span class="hidden md:inline">Plantillas</span>
+            </button>
+            <div class="hidden sm:flex items-center gap-2 pl-2 pr-2 border-r border-slate-700/70">
                 <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></span>
                 <span class="text-xs font-bold tracking-tight text-white">Arquitectura</span>
             </div>
@@ -220,7 +228,7 @@ Exportar
         </div>
 
         <!-- Centro: Botones de navegación (Ver Todo, Enfocar, Crear) -->
-        <div class="flex items-center gap-1.5 pointer-events-auto bg-slate-900/85 backdrop-blur-xl border border-slate-700/70 rounded-2xl p-1.5 shadow-xl overflow-x-auto max-w-[58vw]">
+        <div class="flex items-center gap-1.5 pointer-events-auto bg-slate-900/85 backdrop-blur-xl border border-slate-700/70 rounded-2xl p-1.5 shadow-xl overflow-x-auto max-w-[54vw]">
             <button id="fit-all-btn" title="Atajo: R o Espacio" class="bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-200 text-xs font-semibold px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
                 <span>⊞</span> Ver Todo <kbd class="hidden md:inline text-[9px] bg-slate-900/70 px-1 py-0.5 rounded text-sky-300">R</kbd>
             </button>
@@ -257,6 +265,34 @@ Exportar
         <span id="connect-hint">Haz clic en la caja de origen.</span>
         <button id="cancel-connect-btn" class="underline hover:text-white font-medium ml-1">Cancelar</button>
     </div>
+
+    <!-- ================== PANEL IZQUIERDO: PLANTILLAS / HISTORIAL ================== -->
+    <aside id="templates-panel" class="fixed top-16 left-3 bottom-14 z-20 w-64 max-w-[calc(100vw-1.5rem)] bg-slate-900/88 backdrop-blur-xl border border-slate-700/70 rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-transform duration-300 -translate-x-[115%]">
+        <div class="px-3.5 py-2.5 border-b border-slate-800 flex items-center justify-between">
+            <h2 class="text-xs font-bold text-slate-200 tracking-tight">Plantillas de texto</h2>
+            <button id="close-templates-btn" title="Contraer panel" class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded-lg hover:bg-slate-800 transition">◀</button>
+        </div>
+
+        <!-- Tabs: Cajas | Relaciones -->
+        <div class="px-3 pt-2.5 pb-1">
+            <div class="grid grid-cols-2 gap-1 bg-slate-950/70 p-0.5 rounded-xl border border-slate-800">
+                <button id="tpl-tab-nodes" class="text-[11px] font-semibold py-1.5 rounded-lg transition bg-sky-600 text-white">Cajas</button>
+                <button id="tpl-tab-edges" class="text-[11px] font-semibold py-1.5 rounded-lg transition text-slate-400 hover:text-white">Relaciones</button>
+            </div>
+        </div>
+
+        <!-- Agregar plantilla manual -->
+        <div class="px-3 py-2 flex items-center gap-1.5 border-b border-slate-800/80">
+            <input id="tpl-add-input" type="text" placeholder="Guardar texto rápido..." class="flex-1 min-w-0 bg-slate-950/80 border border-slate-700 focus:border-sky-400 focus:outline-none rounded-lg px-2 py-1 text-[11px] text-white placeholder-slate-500">
+            <button id="tpl-add-btn" title="Agregar plantilla" class="shrink-0 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold w-6 h-6 rounded-lg flex items-center justify-center transition">＋</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-3 space-y-1.5" id="tpl-list"></div>
+
+        <div class="px-3 py-2 border-t border-slate-800 text-[10px] text-slate-400 leading-snug">
+            Haz clic en una plantilla para aplicarla a la <strong>caja</strong> o <strong>relación</strong> seleccionada. Todo lo que escribes se guarda aquí automáticamente.
+        </div>
+    </aside>
 
     <!-- ================== PANEL INSPECTOR DERECHO ================== -->
     <aside id="inspector-panel" class="fixed top-16 right-3 bottom-14 z-20 w-72 max-w-[calc(100vw-1.5rem)] bg-slate-900/88 backdrop-blur-xl border border-slate-700/70 rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-transform duration-300 translate-x-0">
@@ -371,6 +407,7 @@ Exportar
     <script>
     (() => {
         const STORAGE_KEY = 'diagrama_3d_2d_v2';
+        const TEMPLATES_KEY = 'diagrama_3d_2d_templates_v1';
 
         // ============================================================
         // 1. DATOS INICIALES (Arquitectura Full-Stack)
@@ -421,6 +458,106 @@ Exportar
         let connectMode = false;
         let connectSourceId = null;
 
+        // ============================================================
+        // 1B. PLANTILLAS / HISTORIAL DE TEXTO (CAJAS Y RELACIONES)
+        // ============================================================
+        function loadTemplates() {
+            try {
+                const raw = localStorage.getItem(TEMPLATES_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) return parsed;
+                }
+            } catch (e) { /* ignorar */ }
+            const nodes = [...new Set(diagramData.nodes.map(n => (n.name || '').trim()).filter(Boolean))];
+            const edges = [...new Set(diagramData.edges.map(e => (e.label || '').trim()).filter(Boolean))];
+            return { nodes, edges };
+        }
+
+        function saveTemplates() {
+            try {
+                localStorage.setItem(TEMPLATES_KEY, JSON.stringify(templatesData));
+            } catch (e) { /* ignorar */ }
+        }
+
+        let templatesData = loadTemplates();
+        let activeTplTab = 'nodes'; // 'nodes' o 'edges'
+        let tplDebounceNode = null;
+        let tplDebounceEdge = null;
+
+        function recordTemplate(type, text) {
+            const clean = (text || '').trim();
+            if (!clean) return;
+            const list = templatesData[type];
+            const idx = list.findIndex(item => item.toLowerCase() === clean.toLowerCase());
+            if (idx === -1) {
+                list.unshift(clean);
+                if (list.length > 60) list.pop();
+            } else {
+                // mover al inicio y actualizar capitalización
+                list.splice(idx, 1);
+                list.unshift(clean);
+            }
+            saveTemplates();
+            renderTemplatesList();
+        }
+
+        function renderTemplatesList() {
+            const listEl = document.getElementById('tpl-list');
+            const items = templatesData[activeTplTab];
+            listEl.innerHTML = '';
+
+            if (items.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'text-[11px] text-slate-500 text-center py-6 px-2';
+                empty.textContent = activeTplTab === 'nodes'
+                    ? 'Aún no hay títulos guardados.'
+                    : 'Aún no hay relaciones guardadas.';
+                listEl.appendChild(empty);
+                return;
+            }
+
+            items.forEach((text, i) => {
+                const row = document.createElement('div');
+                row.className = 'group flex items-center gap-1.5 bg-slate-800/60 hover:bg-slate-700/80 border border-slate-700/60 rounded-xl px-2.5 py-1.5 transition cursor-pointer';
+                row.innerHTML = `
+                    <span class="flex-1 text-[11px] text-slate-200 leading-snug break-words">${text}</span>
+                    <button title="Eliminar plantilla" class="tpl-del opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-400 text-xs px-1 transition">×</button>
+                `;
+                row.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('tpl-del')) return;
+                    if (activeTplTab === 'nodes') {
+                        const n = diagramData.nodes.find(nd => nd.id === selectedNodeId);
+                        if (n) {
+                            n.name = text;
+                            rebuildAll();
+                            showToast(`Título aplicado: "${text}"`);
+                        } else {
+                            navigator.clipboard?.writeText(text).catch(() => {});
+                            showToast('Selecciona una caja para aplicar (copiado)');
+                        }
+                    } else {
+                        const ed = diagramData.edges.find(x => x.id === selectedEdgeId);
+                        if (ed) {
+                            ed.label = text;
+                            rebuildAll();
+                            showToast(`Relación aplicada: "${text}"`);
+                        } else {
+                            navigator.clipboard?.writeText(text).catch(() => {});
+                            showToast('Selecciona una flecha para aplicar (copiado)');
+                        }
+                    }
+                });
+                row.querySelector('.tpl-del').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    templatesData[activeTplTab].splice(i, 1);
+                    saveTemplates();
+                    renderTemplatesList();
+                });
+                listEl.appendChild(row);
+            });
+        }
+
         // Helper para obtener el número de relación (1-indexed) y su texto visible
         function getEdgeNumber(edgeId) {
             const idx = diagramData.edges.findIndex(e => e.id === edgeId);
@@ -429,6 +566,18 @@ Exportar
         function formatEdgeLabel(edge, num) {
             const clean = (edge.label || '').trim();
             return clean ? `#${num} · ${clean}` : `#${num}`;
+        }
+
+        // Agrupar aristas que salen de la MISMA caja y tienen el MISMO nombre (no vacío)
+        function buildEdgeGroups(visibleEdges) {
+            const map = new Map();
+            visibleEdges.forEach(entry => {
+                const labelNorm = (entry.edge.label || '').trim().toLowerCase();
+                const key = labelNorm ? `${entry.edge.source}|${labelNorm}` : `__single__${entry.edge.id}`;
+                if (!map.has(key)) map.set(key, []);
+                map.get(key).push(entry);
+            });
+            return Array.from(map.values());
         }
 
         // ============================================================
@@ -474,6 +623,7 @@ Exportar
 
         const nodeObjects = new Map();
         const edgeObjects = new Map();
+        let groupedEdgeVisuals3D = [];
 
         let camLerpTargetPos = null;
         let camLerpTargetLook = null;
@@ -590,12 +740,22 @@ Exportar
             updateInspector();
         }
 
+        function makeCylinderMesh(color, radius, userData) {
+            const cylGeo = new THREE.CylinderGeometry(radius, radius, 1, 8);
+            cylGeo.translate(0, 0.5, 0);
+            cylGeo.rotateX(Math.PI / 2);
+            const m = new THREE.Mesh(cylGeo, new THREE.MeshBasicMaterial({ color }));
+            m.userData = userData;
+            return m;
+        }
+
         function rebuildScene3D() {
             while (nodesGroup.children.length > 0) nodesGroup.remove(nodesGroup.children[0]);
             while (edgesGroup.children.length > 0) edgesGroup.remove(edgesGroup.children[0]);
             labelsContainer.innerHTML = '';
             nodeObjects.clear();
             edgeObjects.clear();
+            groupedEdgeVisuals3D = [];
 
             diagramData.nodes.forEach(node => {
                 const targetSize = computeTargetSize(node);
@@ -643,32 +803,81 @@ Exportar
                 nodeObjects.set(node.id, { group, mesh, edgesLine, labelEl, data: node, currentSize: targetSize.clone(), targetSize: targetSize.clone() });
             });
 
+            // Preparar grupos de aristas visibles
+            const visibleEdges = [];
             diagramData.edges.forEach((edge, index) => {
-                const edgeGroup = new THREE.Group();
-                const isSelected = selectedEdgeId === edge.id;
-                const lineColor = isSelected ? 0xfbbf24 : 0x94a3b8;
+                const s = diagramData.nodes.find(n => n.id === edge.source);
+                const t = diagramData.nodes.find(n => n.id === edge.target);
+                if (s && t && isAncestorExpanded(s) && isAncestorExpanded(t)) {
+                    visibleEdges.push({ edge, num: index + 1 });
+                }
+            });
 
-                const cylGeo = new THREE.CylinderGeometry(isSelected ? 0.065 : 0.04, isSelected ? 0.065 : 0.04, 1, 8);
-                cylGeo.translate(0, 0.5, 0);
-                cylGeo.rotateX(Math.PI / 2);
-                const lineMesh = new THREE.Mesh(cylGeo, new THREE.MeshBasicMaterial({ color: lineColor }));
-                lineMesh.userData = { type: 'edge', id: edge.id };
-                edgeGroup.add(lineMesh);
+            const groups = buildEdgeGroups(visibleEdges);
+            groups.forEach(group => {
+                if (group.length > 1) {
+                    const first = group[0];
+                    const anySelected = group.some(g => g.edge.id === selectedEdgeId);
+                    const trunkColor = anySelected ? 0xfbbf24 : 0x38bdf8;
+                    const trunkMesh = makeCylinderMesh(trunkColor, anySelected ? 0.07 : 0.05, { type: 'edge', id: first.edge.id });
+                    const hubMesh = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.14, 12, 12),
+                        new THREE.MeshBasicMaterial({ color: trunkColor })
+                    );
+                    edgesGroup.add(trunkMesh);
+                    edgesGroup.add(hubMesh);
 
-                const coneGeo = new THREE.ConeGeometry(isSelected ? 0.2 : 0.14, isSelected ? 0.48 : 0.36, 12);
-                coneGeo.rotateX(Math.PI / 2);
-                const coneMesh = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: lineColor }));
-                coneMesh.userData = { type: 'edge', id: edge.id };
-                edgeGroup.add(coneMesh);
+                    const nums = group.map(g => `#${g.num}`).join(', ');
+                    const labelText = `${nums} · ${first.edge.label.trim()}`;
+                    const labelEl = document.createElement('div');
+                    labelEl.className = 'edge-label grouped' + (anySelected ? ' selected' : '');
+                    labelEl.textContent = labelText;
+                    labelsContainer.appendChild(labelEl);
 
-                edgesGroup.add(edgeGroup);
+                    const branches = group.map(({ edge }) => {
+                        const isSel = edge.id === selectedEdgeId;
+                        const col = isSel ? 0xfbbf24 : 0x94a3b8;
+                        const lineMesh = makeCylinderMesh(col, isSel ? 0.06 : 0.038, { type: 'edge', id: edge.id });
+                        const coneGeo = new THREE.ConeGeometry(isSel ? 0.19 : 0.13, isSel ? 0.46 : 0.34, 12);
+                        coneGeo.rotateX(Math.PI / 2);
+                        const coneMesh = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: col }));
+                        coneMesh.userData = { type: 'edge', id: edge.id };
+                        edgesGroup.add(lineMesh);
+                        edgesGroup.add(coneMesh);
+                        return { edge, line: lineMesh, cone: coneMesh };
+                    });
 
-                const labelEl = document.createElement('div');
-                labelEl.className = 'edge-label' + (isSelected ? ' selected' : '');
-                labelEl.textContent = formatEdgeLabel(edge, index + 1);
-                labelsContainer.appendChild(labelEl);
+                    groupedEdgeVisuals3D.push({
+                        sourceId: first.edge.source,
+                        trunk: trunkMesh,
+                        hub: hubMesh,
+                        labelEl,
+                        branches
+                    });
+                } else {
+                    const { edge, num } = group[0];
+                    const edgeGroup = new THREE.Group();
+                    const isSelected = selectedEdgeId === edge.id;
+                    const lineColor = isSelected ? 0xfbbf24 : 0x94a3b8;
 
-                edgeObjects.set(edge.id, { group: edgeGroup, line: lineMesh, cone: coneMesh, labelEl, data: edge });
+                    const lineMesh = makeCylinderMesh(lineColor, isSelected ? 0.065 : 0.04, { type: 'edge', id: edge.id });
+                    edgeGroup.add(lineMesh);
+
+                    const coneGeo = new THREE.ConeGeometry(isSelected ? 0.2 : 0.14, isSelected ? 0.48 : 0.36, 12);
+                    coneGeo.rotateX(Math.PI / 2);
+                    const coneMesh = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: lineColor }));
+                    coneMesh.userData = { type: 'edge', id: edge.id };
+                    edgeGroup.add(coneMesh);
+
+                    edgesGroup.add(edgeGroup);
+
+                    const labelEl = document.createElement('div');
+                    labelEl.className = 'edge-label' + (isSelected ? ' selected' : '');
+                    labelEl.textContent = formatEdgeLabel(edge, num);
+                    labelsContainer.appendChild(labelEl);
+
+                    edgeObjects.set(edge.id, { group: edgeGroup, line: lineMesh, cone: coneMesh, labelEl, data: edge });
+                }
             });
         }
 
@@ -723,6 +932,28 @@ Exportar
                 if (!cur) break;
             }
             return d;
+        }
+
+        function drawSvgTextLabel(x, y, labelText, isSelected, onClick) {
+            const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            text.setAttribute('x', x);
+            text.setAttribute('y', y);
+            text.setAttribute('text-anchor', 'middle');
+            text.setAttribute('fill', isSelected ? '#fbbf24' : '#fde68a');
+            text.setAttribute('font-size', '11');
+            text.setAttribute('font-weight', '700');
+            text.setAttribute('paint-order', 'stroke');
+            text.setAttribute('stroke', '#0b0f19');
+            text.setAttribute('stroke-width', '4px');
+            text.setAttribute('stroke-linejoin', 'round');
+            text.style.pointerEvents = 'auto';
+            text.style.cursor = 'pointer';
+            text.textContent = labelText;
+            text.addEventListener('click', (e) => {
+                e.stopPropagation();
+                onClick();
+            });
+            svgEdgesLayer.appendChild(text);
         }
 
         function render2D() {
@@ -799,7 +1030,6 @@ Exportar
                     draggingNode2D = node;
                     dragNode2DStart = { x: e.clientX, y: e.clientY, origX: node.pos.x, origZ: node.pos.z };
                     updateInspector();
-                    // Actualizar resaltado visual rápido
                     document.querySelectorAll('.node-2d').forEach(n => n.classList.remove('selected'));
                     el.classList.add('selected');
                 });
@@ -814,63 +1044,134 @@ Exportar
                 nodes2dLayer.appendChild(el);
             });
 
-            // Dibujar flechas SVG enumeradas
+            // Preparar aristas visibles y agrupar las que comparten origen y nombre
+            const visibleEdges = [];
             diagramData.edges.forEach((edge, index) => {
                 const s = diagramData.nodes.find(n => n.id === edge.source);
                 const t = diagramData.nodes.find(n => n.id === edge.target);
-                if (!s || !t || !isAncestorExpanded(s) || !isAncestorExpanded(t)) return;
+                if (s && t && isAncestorExpanded(s) && isAncestorExpanded(t)) {
+                    visibleEdges.push({ edge, num: index + 1 });
+                }
+            });
 
-                const sp = getWorldPosition(s);
-                const tp = getWorldPosition(t);
-                const x1 = sp.x * PX_PER_UNIT + 5000;
-                const y1 = sp.z * PX_PER_UNIT + 5000;
-                const x2 = tp.x * PX_PER_UNIT + 5000;
-                const y2 = tp.z * PX_PER_UNIT + 5000;
+            const groups = buildEdgeGroups(visibleEdges);
+            groups.forEach(group => {
+                if (group.length > 1) {
+                    const first = group[0];
+                    const s = diagramData.nodes.find(n => n.id === first.edge.source);
+                    const sp = getWorldPosition(s);
+                    const sx = sp.x * PX_PER_UNIT + 5000;
+                    const sy = sp.z * PX_PER_UNIT + 5000;
 
-                const isSelected = selectedEdgeId === edge.id;
-                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-                line.setAttribute('x1', x1);
-                line.setAttribute('y1', y1);
-                line.setAttribute('x2', x2);
-                line.setAttribute('y2', y2);
-                line.setAttribute('stroke', isSelected ? '#fbbf24' : '#94a3b8');
-                line.setAttribute('stroke-width', isSelected ? '3' : '2');
-                line.setAttribute('marker-end', isSelected ? 'url(#arrow-selected)' : 'url(#arrow-default)');
-                line.style.pointerEvents = 'stroke';
-                line.style.cursor = 'pointer';
-                line.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    selectedEdgeId = edge.id;
-                    selectedNodeId = null;
-                    rebuildAll();
-                });
-                svgEdgesLayer.appendChild(line);
+                    // Promedio de destinos para calcular el punto de ramificación
+                    let avgX = 0, avgY = 0;
+                    const targets = group.map(({ edge, num }) => {
+                        const t = diagramData.nodes.find(n => n.id === edge.target);
+                        const tp = getWorldPosition(t);
+                        const tx = tp.x * PX_PER_UNIT + 5000;
+                        const ty = tp.z * PX_PER_UNIT + 5000;
+                        avgX += tx;
+                        avgY += ty;
+                        return { edge, num, tx, ty };
+                    });
+                    avgX /= targets.length;
+                    avgY /= targets.length;
 
-                // Etiqueta enumerada en SVG con fondo para legibilidad
-                const mx = (x1 + x2) / 2;
-                const my = (y1 + y2) / 2 - 10;
-                const labelText = formatEdgeLabel(edge, index + 1);
-                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-                text.setAttribute('x', mx);
-                text.setAttribute('y', my);
-                text.setAttribute('text-anchor', 'middle');
-                text.setAttribute('fill', isSelected ? '#fbbf24' : '#fde68a');
-                text.setAttribute('font-size', '11');
-                text.setAttribute('font-weight', '700');
-                text.setAttribute('paint-order', 'stroke');
-                text.setAttribute('stroke', '#0b0f19');
-                text.setAttribute('stroke-width', '4px');
-                text.setAttribute('stroke-linejoin', 'round');
-                text.style.pointerEvents = 'auto';
-                text.style.cursor = 'pointer';
-                text.textContent = labelText;
-                text.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    selectedEdgeId = edge.id;
-                    selectedNodeId = null;
-                    rebuildAll();
-                });
-                svgEdgesLayer.appendChild(text);
+                    const hx = sx + (avgX - sx) * 0.45;
+                    const hy = sy + (avgY - sy) * 0.45;
+                    const anySelected = group.some(g => g.edge.id === selectedEdgeId);
+
+                    // Tronco único
+                    const trunk = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    trunk.setAttribute('x1', sx);
+                    trunk.setAttribute('y1', sy);
+                    trunk.setAttribute('x2', hx);
+                    trunk.setAttribute('y2', hy);
+                    trunk.setAttribute('stroke', anySelected ? '#fbbf24' : '#38bdf8');
+                    trunk.setAttribute('stroke-width', anySelected ? '3.5' : '2.5');
+                    trunk.style.pointerEvents = 'stroke';
+                    trunk.style.cursor = 'pointer';
+                    trunk.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        selectedEdgeId = first.edge.id;
+                        selectedNodeId = null;
+                        rebuildAll();
+                    });
+                    svgEdgesLayer.appendChild(trunk);
+
+                    // Nodo divisor (punto de unión)
+                    const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    dot.setAttribute('cx', hx);
+                    dot.setAttribute('cy', hy);
+                    dot.setAttribute('r', '4.5');
+                    dot.setAttribute('fill', anySelected ? '#fbbf24' : '#38bdf8');
+                    svgEdgesLayer.appendChild(dot);
+
+                    // Ramas hacia cada caja destino
+                    targets.forEach(({ edge, tx, ty }) => {
+                        const isSelected = selectedEdgeId === edge.id;
+                        const branch = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                        branch.setAttribute('x1', hx);
+                        branch.setAttribute('y1', hy);
+                        branch.setAttribute('x2', tx);
+                        branch.setAttribute('y2', ty);
+                        branch.setAttribute('stroke', isSelected ? '#fbbf24' : '#94a3b8');
+                        branch.setAttribute('stroke-width', isSelected ? '3' : '2');
+                        branch.setAttribute('marker-end', isSelected ? 'url(#arrow-selected)' : 'url(#arrow-default)');
+                        branch.style.pointerEvents = 'stroke';
+                        branch.style.cursor = 'pointer';
+                        branch.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            selectedEdgeId = edge.id;
+                            selectedNodeId = null;
+                            rebuildAll();
+                        });
+                        svgEdgesLayer.appendChild(branch);
+                    });
+
+                    // UN SOLO texto compartido para todas las flechas del grupo
+                    const nums = group.map(g => `#${g.num}`).join(', ');
+                    drawSvgTextLabel((sx + hx) / 2, (sy + hy) / 2 - 12, `${nums} · ${first.edge.label.trim()}`, anySelected, () => {
+                        selectedEdgeId = first.edge.id;
+                        selectedNodeId = null;
+                        rebuildAll();
+                    });
+                } else {
+                    const { edge, num } = group[0];
+                    const s = diagramData.nodes.find(n => n.id === edge.source);
+                    const t = diagramData.nodes.find(n => n.id === edge.target);
+                    const sp = getWorldPosition(s);
+                    const tp = getWorldPosition(t);
+                    const x1 = sp.x * PX_PER_UNIT + 5000;
+                    const y1 = sp.z * PX_PER_UNIT + 5000;
+                    const x2 = tp.x * PX_PER_UNIT + 5000;
+                    const y2 = tp.z * PX_PER_UNIT + 5000;
+
+                    const isSelected = selectedEdgeId === edge.id;
+                    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    line.setAttribute('x1', x1);
+                    line.setAttribute('y1', y1);
+                    line.setAttribute('x2', x2);
+                    line.setAttribute('y2', y2);
+                    line.setAttribute('stroke', isSelected ? '#fbbf24' : '#94a3b8');
+                    line.setAttribute('stroke-width', isSelected ? '3' : '2');
+                    line.setAttribute('marker-end', isSelected ? 'url(#arrow-selected)' : 'url(#arrow-default)');
+                    line.style.pointerEvents = 'stroke';
+                    line.style.cursor = 'pointer';
+                    line.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        selectedEdgeId = edge.id;
+                        selectedNodeId = null;
+                        rebuildAll();
+                    });
+                    svgEdgesLayer.appendChild(line);
+
+                    drawSvgTextLabel((x1 + x2) / 2, (y1 + y2) / 2 - 10, formatEdgeLabel(edge, num), isSelected, () => {
+                        selectedEdgeId = edge.id;
+                        selectedNodeId = null;
+                        rebuildAll();
+                    });
+                }
             });
 
             apply2DTransform();
@@ -1001,7 +1302,6 @@ Exportar
                 focusBtn.disabled = true;
             }
 
-            // Lista de flechas
             document.getElementById('edges-count').textContent = diagramData.edges.length;
             renderEdgesList();
         }
@@ -1033,6 +1333,7 @@ Exportar
             } else if (connectSourceId !== clickedId) {
                 const newEdge = { id: 'edge-' + Date.now(), source: connectSourceId, target: clickedId, label: 'Conecta' };
                 diagramData.edges.push(newEdge);
+                recordTemplate('edges', newEdge.label);
                 selectedEdgeId = newEdge.id;
                 selectedNodeId = null;
                 toggleConnectMode(false);
@@ -1087,7 +1388,42 @@ Exportar
             window.__toastTimer = setTimeout(() => { t.style.opacity = '0'; }, 2200);
         }
 
-        // Conectar botones de la UI
+        // Conectar botones de la UI - Panel de Plantillas
+        const templatesPanel = document.getElementById('templates-panel');
+        document.getElementById('toggle-templates-btn').addEventListener('click', () => {
+            templatesPanel.classList.toggle('-translate-x-[115%]');
+        });
+        document.getElementById('close-templates-btn').addEventListener('click', () => {
+            templatesPanel.classList.add('-translate-x-[115%]');
+        });
+        const tplTabNodes = document.getElementById('tpl-tab-nodes');
+        const tplTabEdges = document.getElementById('tpl-tab-edges');
+        tplTabNodes.addEventListener('click', () => {
+            activeTplTab = 'nodes';
+            tplTabNodes.className = 'text-[11px] font-semibold py-1.5 rounded-lg transition bg-sky-600 text-white';
+            tplTabEdges.className = 'text-[11px] font-semibold py-1.5 rounded-lg transition text-slate-400 hover:text-white';
+            renderTemplatesList();
+        });
+        tplTabEdges.addEventListener('click', () => {
+            activeTplTab = 'edges';
+            tplTabEdges.className = 'text-[11px] font-semibold py-1.5 rounded-lg transition bg-amber-500 text-slate-950';
+            tplTabNodes.className = 'text-[11px] font-semibold py-1.5 rounded-lg transition text-slate-400 hover:text-white';
+            renderTemplatesList();
+        });
+        const tplAddInput = document.getElementById('tpl-add-input');
+        const addManualTemplate = () => {
+            const val = tplAddInput.value.trim();
+            if (!val) return;
+            recordTemplate(activeTplTab, val);
+            tplAddInput.value = '';
+            showToast('Guardado en plantillas');
+        };
+        document.getElementById('tpl-add-btn').addEventListener('click', addManualTemplate);
+        tplAddInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') addManualTemplate();
+        });
+
+        // Conectar botones de la UI - Barra superior e Inspector
         document.getElementById('mode-3d-btn').addEventListener('click', () => setMode('3d'));
         document.getElementById('mode-2d-btn').addEventListener('click', () => setMode('2d'));
         document.getElementById('fit-all-btn').addEventListener('click', fitAll);
@@ -1121,12 +1457,20 @@ Exportar
             rebuildAll();
             focusCameraOnNode(n);
         });
-        document.getElementById('node-name-input').addEventListener('input', (e) => {
+        const nodeNameInput = document.getElementById('node-name-input');
+        nodeNameInput.addEventListener('input', (e) => {
             const n = diagramData.nodes.find(nd => nd.id === selectedNodeId);
             if (!n) return;
             n.name = e.target.value;
             rebuildAll();
+            clearTimeout(tplDebounceNode);
+            tplDebounceNode = setTimeout(() => recordTemplate('nodes', e.target.value), 900);
         });
+        nodeNameInput.addEventListener('blur', (e) => {
+            clearTimeout(tplDebounceNode);
+            recordTemplate('nodes', e.target.value);
+        });
+
         const applyColor = (c) => {
             const n = diagramData.nodes.find(nd => nd.id === selectedNodeId);
             if (!n) return;
@@ -1149,12 +1493,21 @@ Exportar
             rebuildAll();
             showToast('Caja eliminada');
         });
-        document.getElementById('edge-label-input').addEventListener('input', (e) => {
+
+        const edgeLabelInput = document.getElementById('edge-label-input');
+        edgeLabelInput.addEventListener('input', (e) => {
             const ed = diagramData.edges.find(x => x.id === selectedEdgeId);
             if (!ed) return;
             ed.label = e.target.value;
             rebuildAll();
+            clearTimeout(tplDebounceEdge);
+            tplDebounceEdge = setTimeout(() => recordTemplate('edges', e.target.value), 900);
         });
+        edgeLabelInput.addEventListener('blur', (e) => {
+            clearTimeout(tplDebounceEdge);
+            recordTemplate('edges', e.target.value);
+        });
+
         document.getElementById('delete-edge-btn').addEventListener('click', () => {
             diagramData.edges = diagramData.edges.filter(e => e.id !== selectedEdgeId);
             selectedEdgeId = null;
@@ -1235,6 +1588,10 @@ Exportar
             const targets = [];
             nodeObjects.forEach(o => { if (o.group.visible) targets.push(o.mesh); });
             edgeObjects.forEach(o => { if (o.group.visible) targets.push(o.line, o.cone); });
+            groupedEdgeVisuals3D.forEach(g => {
+                targets.push(g.trunk);
+                g.branches.forEach(b => targets.push(b.line, b.cone));
+            });
             const hits = raycaster.intersectObjects(targets, false);
             if (!hits.length) return null;
             return hits.find(h => {
@@ -1337,6 +1694,7 @@ Exportar
         }
 
         function updateEdges3D() {
+            // 1. Aristas simples
             edgeObjects.forEach(obj => {
                 const s = diagramData.nodes.find(n => n.id === obj.data.source);
                 const t = diagramData.nodes.find(n => n.id === obj.data.target);
@@ -1375,6 +1733,77 @@ Exportar
                 } else if (obj.labelEl) {
                     obj.labelEl.style.display = 'none';
                 }
+            });
+
+            // 2. Aristas agrupadas (un tronco + etiqueta única -> ramas hacia destinos)
+            groupedEdgeVisuals3D.forEach(g => {
+                const sObj = nodeObjects.get(g.sourceId);
+                if (!sObj || !sObj.group.visible) return;
+                const pStart = sObj.group.position.clone();
+
+                const avg = new THREE.Vector3();
+                let count = 0;
+                g.branches.forEach(b => {
+                    const tObj = nodeObjects.get(b.edge.target);
+                    if (tObj && tObj.group.visible) {
+                        avg.add(tObj.group.position);
+                        count++;
+                    }
+                });
+                if (count === 0) return;
+                avg.divideScalar(count);
+
+                const hubPos = pStart.clone().lerp(avg, 0.45);
+                const trunkDir = hubPos.clone().sub(pStart);
+                const trunkLen = trunkDir.length();
+                if (trunkLen > 0.1) {
+                    g.trunk.visible = true;
+                    g.trunk.position.copy(pStart);
+                    g.trunk.lookAt(hubPos);
+                    g.trunk.scale.set(1, 1, trunkLen);
+                } else {
+                    g.trunk.visible = false;
+                }
+                g.hub.position.copy(hubPos);
+
+                if (currentMode === '3d') {
+                    const mid = pStart.clone().lerp(hubPos, 0.55);
+                    mid.y += 0.3;
+                    const sc = projectToScreen(mid);
+                    g.labelEl.style.display = sc.visible ? 'block' : 'none';
+                    g.labelEl.style.left = `${sc.x}px`;
+                    g.labelEl.style.top = `${sc.y}px`;
+                } else {
+                    g.labelEl.style.display = 'none';
+                }
+
+                g.branches.forEach(b => {
+                    const tObj = nodeObjects.get(b.edge.target);
+                    if (!tObj || !tObj.group.visible) {
+                        b.line.visible = false;
+                        b.cone.visible = false;
+                        return;
+                    }
+                    const pEnd = tObj.group.position.clone();
+                    const dir = pEnd.clone().sub(hubPos);
+                    const dist = dir.length();
+                    if (dist < 0.2) {
+                        b.line.visible = false;
+                        b.cone.visible = false;
+                        return;
+                    }
+                    dir.normalize();
+                    const endOff = Math.min(tObj.currentSize.x * 0.35 + 0.2, dist * 0.35);
+                    const aEnd = pEnd.clone().addScaledVector(dir, -endOff);
+                    const len = hubPos.distanceTo(aEnd);
+                    b.line.visible = true;
+                    b.cone.visible = true;
+                    b.line.position.copy(hubPos);
+                    b.line.lookAt(aEnd);
+                    b.line.scale.set(1, 1, Math.max(0.05, len - 0.16));
+                    b.cone.position.copy(aEnd);
+                    b.cone.lookAt(pEnd);
+                });
             });
         }
 
@@ -1417,6 +1846,7 @@ Exportar
         }
 
         // Inicialización
+        renderTemplatesList();
         rebuildAll();
         window.onload = function () {
             animate();
