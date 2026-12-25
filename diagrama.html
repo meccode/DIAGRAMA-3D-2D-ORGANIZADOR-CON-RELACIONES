@@ -1,3 +1,14 @@
+
+
+
+
+Marco Paucar
+
+
+Diagrama-3D-2D-v2
+
+Exportar
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -63,15 +74,21 @@
         .edge-label {
             position: absolute;
             transform: translate(-50%, -50%);
-            background: rgba(30, 41, 59, 0.9);
+            background: rgba(30, 41, 59, 0.92);
             border: 1px solid rgba(251, 191, 36, 0.45);
             color: #fde68a;
-            padding: 2px 6px;
+            padding: 2px 7px;
             border-radius: 6px;
             font-size: 10px;
-            font-weight: 500;
+            font-weight: 600;
             white-space: nowrap;
             pointer-events: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+        }
+        .edge-label.selected {
+            background: rgba(245, 158, 11, 0.95);
+            color: #0f172a;
+            border-color: #fde68a;
         }
 
         /* Vista 2D Lienzo Interactivo */
@@ -306,7 +323,10 @@
 
             <!-- Propiedades de Flecha Seleccionada -->
             <div id="edge-inspector" class="space-y-2.5 hidden">
-                <span class="text-[10px] font-semibold uppercase tracking-wider text-amber-400">Relación (Flecha)</span>
+                <div class="flex items-center justify-between">
+                    <span id="edge-inspector-title" class="text-[10px] font-semibold uppercase tracking-wider text-amber-400">Relación (Flecha)</span>
+                    <span id="edge-number-badge" class="text-[10px] font-bold bg-amber-500/20 border border-amber-400/50 text-amber-300 px-2 py-0.5 rounded-full">#1</span>
+                </div>
                 <div>
                     <label class="block text-[11px] text-slate-400 mb-1">Etiqueta</label>
                     <input id="edge-label-input" type="text" class="w-full bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-white" placeholder="Ej: HTTP / REST">
@@ -316,10 +336,13 @@
                 </button>
             </div>
 
-            <!-- Lista de Conexiones -->
+            <!-- Lista de Conexiones con Buscador -->
             <div class="pt-3 border-t border-slate-800 space-y-1.5">
-                <h3 class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Conexiones (<span id="edges-count">0</span>)</h3>
-                <div id="edges-list" class="space-y-1 max-h-36 overflow-y-auto text-[11px]"></div>
+                <div class="flex items-center justify-between">
+                    <h3 class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Conexiones (<span id="edges-count">0</span>)</h3>
+                </div>
+                <input id="edges-search-input" type="text" placeholder="Buscar por # o nombre..." class="w-full bg-slate-950/80 border border-slate-700/80 focus:border-amber-400 focus:outline-none rounded-lg px-2 py-1 text-[11px] text-slate-200 placeholder-slate-500">
+                <div id="edges-list" class="space-y-1 max-h-40 overflow-y-auto text-[11px]"></div>
             </div>
 
             <!-- Reset ejemplo -->
@@ -397,6 +420,16 @@
         let selectedEdgeId = null;
         let connectMode = false;
         let connectSourceId = null;
+
+        // Helper para obtener el número de relación (1-indexed) y su texto visible
+        function getEdgeNumber(edgeId) {
+            const idx = diagramData.edges.findIndex(e => e.id === edgeId);
+            return idx >= 0 ? idx + 1 : 0;
+        }
+        function formatEdgeLabel(edge, num) {
+            const clean = (edge.label || '').trim();
+            return clean ? `#${num} · ${clean}` : `#${num}`;
+        }
 
         // ============================================================
         // 2. CONFIGURACIÓN THREE.JS (VISTA 3D)
@@ -610,7 +643,7 @@
                 nodeObjects.set(node.id, { group, mesh, edgesLine, labelEl, data: node, currentSize: targetSize.clone(), targetSize: targetSize.clone() });
             });
 
-            diagramData.edges.forEach(edge => {
+            diagramData.edges.forEach((edge, index) => {
                 const edgeGroup = new THREE.Group();
                 const isSelected = selectedEdgeId === edge.id;
                 const lineColor = isSelected ? 0xfbbf24 : 0x94a3b8;
@@ -630,13 +663,11 @@
 
                 edgesGroup.add(edgeGroup);
 
-                let labelEl = null;
-                if (edge.label) {
-                    labelEl = document.createElement('div');
-                    labelEl.className = 'edge-label';
-                    labelEl.textContent = edge.label;
-                    labelsContainer.appendChild(labelEl);
-                }
+                const labelEl = document.createElement('div');
+                labelEl.className = 'edge-label' + (isSelected ? ' selected' : '');
+                labelEl.textContent = formatEdgeLabel(edge, index + 1);
+                labelsContainer.appendChild(labelEl);
+
                 edgeObjects.set(edge.id, { group: edgeGroup, line: lineMesh, cone: coneMesh, labelEl, data: edge });
             });
         }
@@ -783,8 +814,8 @@
                 nodes2dLayer.appendChild(el);
             });
 
-            // Dibujar flechas SVG
-            diagramData.edges.forEach(edge => {
+            // Dibujar flechas SVG enumeradas
+            diagramData.edges.forEach((edge, index) => {
                 const s = diagramData.nodes.find(n => n.id === edge.source);
                 const t = diagramData.nodes.find(n => n.id === edge.target);
                 if (!s || !t || !isAncestorExpanded(s) || !isAncestorExpanded(t)) return;
@@ -815,17 +846,31 @@
                 });
                 svgEdgesLayer.appendChild(line);
 
-                if (edge.label) {
-                    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-                    text.setAttribute('x', (x1 + x2) / 2);
-                    text.setAttribute('y', (y1 + y2) / 2 - 8);
-                    text.setAttribute('text-anchor', 'middle');
-                    text.setAttribute('fill', '#fde68a');
-                    text.setAttribute('font-size', '11');
-                    text.setAttribute('font-weight', '600');
-                    text.textContent = edge.label;
-                    svgEdgesLayer.appendChild(text);
-                }
+                // Etiqueta enumerada en SVG con fondo para legibilidad
+                const mx = (x1 + x2) / 2;
+                const my = (y1 + y2) / 2 - 10;
+                const labelText = formatEdgeLabel(edge, index + 1);
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('x', mx);
+                text.setAttribute('y', my);
+                text.setAttribute('text-anchor', 'middle');
+                text.setAttribute('fill', isSelected ? '#fbbf24' : '#fde68a');
+                text.setAttribute('font-size', '11');
+                text.setAttribute('font-weight', '700');
+                text.setAttribute('paint-order', 'stroke');
+                text.setAttribute('stroke', '#0b0f19');
+                text.setAttribute('stroke-width', '4px');
+                text.setAttribute('stroke-linejoin', 'round');
+                text.style.pointerEvents = 'auto';
+                text.style.cursor = 'pointer';
+                text.textContent = labelText;
+                text.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectedEdgeId = edge.id;
+                    selectedNodeId = null;
+                    rebuildAll();
+                });
+                svgEdgesLayer.appendChild(text);
             });
 
             apply2DTransform();
@@ -878,6 +923,44 @@
         // ============================================================
         // 7. INSPECTOR DERECHO Y ACCIONES
         // ============================================================
+        function renderEdgesList() {
+            const listEl = document.getElementById('edges-list');
+            const query = (document.getElementById('edges-search-input').value || '').trim().toLowerCase();
+            listEl.innerHTML = '';
+
+            let shown = 0;
+            diagramData.edges.forEach((e, index) => {
+                const s = diagramData.nodes.find(n => n.id === e.source);
+                const t = diagramData.nodes.find(n => n.id === e.target);
+                if (!s || !t) return;
+                const num = index + 1;
+                const numStr = `#${num}`;
+                const hay = `${numStr} ${num} ${s.name} ${t.name} ${e.label || ''}`.toLowerCase();
+                if (query && !hay.includes(query)) return;
+
+                shown++;
+                const item = document.createElement('div');
+                item.className = `px-2 py-1.5 rounded-lg cursor-pointer transition flex items-center gap-1.5 ${selectedEdgeId === e.id ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40' : 'bg-slate-800/50 hover:bg-slate-700/60 text-slate-300'}`;
+                item.innerHTML = `
+                    <span class="shrink-0 font-bold text-[10px] px-1.5 py-0.5 rounded bg-slate-900/80 text-amber-300 border border-amber-500/30">${numStr}</span>
+                    <span class="truncate">${s.name} → ${t.name}${e.label ? ` (${e.label})` : ''}</span>
+                `;
+                item.onclick = () => {
+                    selectedEdgeId = e.id;
+                    selectedNodeId = null;
+                    rebuildAll();
+                };
+                listEl.appendChild(item);
+            });
+
+            if (shown === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'text-[10px] text-slate-500 text-center py-2';
+                empty.textContent = 'Sin resultados';
+                listEl.appendChild(empty);
+            }
+        }
+
         function updateInspector() {
             const emptyEl = document.getElementById('empty-inspector');
             const nodeEl = document.getElementById('node-inspector');
@@ -906,6 +989,9 @@
                     nodeEl.classList.add('hidden');
                     edgeEl.classList.remove('hidden');
                     focusBtn.disabled = true;
+                    const num = getEdgeNumber(edge.id);
+                    document.getElementById('edge-inspector-title').textContent = `Relación #${num} (Flecha)`;
+                    document.getElementById('edge-number-badge').textContent = `#${num}`;
                     document.getElementById('edge-label-input').value = edge.label || '';
                 }
             } else {
@@ -917,22 +1003,7 @@
 
             // Lista de flechas
             document.getElementById('edges-count').textContent = diagramData.edges.length;
-            const listEl = document.getElementById('edges-list');
-            listEl.innerHTML = '';
-            diagramData.edges.forEach(e => {
-                const s = diagramData.nodes.find(n => n.id === e.source);
-                const t = diagramData.nodes.find(n => n.id === e.target);
-                if (!s || !t) return;
-                const item = document.createElement('div');
-                item.className = `px-2 py-1 rounded-lg cursor-pointer transition truncate ${selectedEdgeId === e.id ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40' : 'bg-slate-800/50 hover:bg-slate-700/60 text-slate-300'}`;
-                item.textContent = `${s.name} → ${t.name}`;
-                item.onclick = () => {
-                    selectedEdgeId = e.id;
-                    selectedNodeId = null;
-                    rebuildAll();
-                };
-                listEl.appendChild(item);
-            });
+            renderEdgesList();
         }
 
         function addChildToNode(parentId) {
@@ -966,7 +1037,7 @@
                 selectedNodeId = null;
                 toggleConnectMode(false);
                 rebuildAll();
-                showToast('Flecha creada');
+                showToast(`Flecha #${diagramData.edges.length} creada`);
             }
         }
 
@@ -1029,6 +1100,7 @@
         document.getElementById('quick-connect-from-btn').addEventListener('click', () => {
             if (selectedNodeId) toggleConnectMode(true, selectedNodeId);
         });
+        document.getElementById('edges-search-input').addEventListener('input', renderEdgesList);
 
         document.getElementById('add-root-btn').addEventListener('click', () => {
             const id = 'node-' + Date.now();
