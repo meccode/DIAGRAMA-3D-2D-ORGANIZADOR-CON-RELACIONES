@@ -1,9 +1,20 @@
+
+
+
+
+Marco Paucar
+
+
+Diagrama-3D-2D-v6
+
+Exportar
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Diagrama 3D / 2D Interactivo</title>
+    <title>Diagrama 3D / 2D Interactivo - v6</title>
     <!-- Tailwind CSS para una interfaz moderna y responsiva -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Fuente Inter -->
@@ -395,7 +406,7 @@
 
     <script>
     (() => {
-        const STORAGE_KEY = 'diagrama_3d_2d_v2';
+        const STORAGE_KEY = 'diagrama_3d_2d_v6';
         const TEMPLATES_KEY = 'diagrama_3d_2d_templates_v1';
 
         // ============================================================
@@ -405,12 +416,12 @@
             nodes: [
                 { id: 'root-sys', name: 'Sistema Web Full-Stack', parentId: null, pos: { x: 0, y: 1.5, z: 0 }, color: '#38bdf8', expanded: true },
                 { id: 'fe-react', name: 'Frontend (React)', parentId: 'root-sys', pos: { x: -4.8, y: 0, z: 0.4 }, color: '#06b6d4', expanded: false },
-                { id: 'be-laravel', name: 'Backend (Laravel)', parentId: 'root-sys', pos: { x: 0.1, y: 0, z: 0 }, color: '#f43f5e', expanded: true },
+                { id: 'be-laravel', name: 'Backend (Laravel)', parentId: 'root-sys', pos: { x: 0.1, y: 0, z: 0 }, color: '#f43f5e', expanded: false },
                 { id: 'db-mysql', name: 'Base de Datos (MySQL)', parentId: 'root-sys', pos: { x: 5.2, y: 0, z: -0.3 }, color: '#10b981', expanded: false },
-                // Sub-cajas dentro de Backend (Laravel)
-                { id: 'be-api', name: 'API REST', parentId: 'be-laravel', pos: { x: -1.8, y: 0.1, z: 0.6 }, color: '#fb923c', expanded: false },
-                { id: 'be-auth', name: 'Auth (Sanctum)', parentId: 'be-laravel', pos: { x: 0.2, y: 0.3, z: -0.9 }, color: '#c084fc', expanded: false },
-                { id: 'be-ctrl', name: 'Controladores', parentId: 'be-laravel', pos: { x: 1.9, y: -0.1, z: 0.7 }, color: '#fbbf24', expanded: false }
+                // Sub-cajas de 3er nivel (fuera de la caja principal, vinculadas a Backend (Laravel))
+                { id: 'be-api', name: 'API REST', parentId: null, portalParentId: 'be-laravel', pos: { x: 0.1, y: 1.5, z: 6.2 }, color: '#fb923c', expanded: false },
+                { id: 'be-auth', name: 'Auth (Sanctum)', parentId: null, portalParentId: 'be-laravel', pos: { x: -3.2, y: 1.5, z: 6.2 }, color: '#c084fc', expanded: false },
+                { id: 'be-ctrl', name: 'Controladores', parentId: null, portalParentId: 'be-laravel', pos: { x: 3.4, y: 1.5, z: 6.2 }, color: '#fbbf24', expanded: false }
             ],
             edges: [
                 { id: 'e1', source: 'fe-react', target: 'be-laravel', label: 'HTTPS / JSON' },
@@ -483,6 +494,7 @@
                 list.unshift(clean);
                 if (list.length > 60) list.pop();
             } else {
+                // mover al inicio y actualizar capitalización
                 list.splice(idx, 1);
                 list.unshift(clean);
             }
@@ -556,52 +568,16 @@
             return clean ? `#${num} · ${clean}` : `#${num}`;
         }
 
-        // Agrupar aristas: 
-        // 1) Una caja -> Muchas (mismo origen y etiqueta) -> type: 'out'
-        // 2) Muchas cajas -> Una (mismo destino y etiqueta) -> type: 'in'
+        // Agrupar aristas que salen de la MISMA caja y tienen el MISMO nombre (no vacío)
         function buildEdgeGroups(visibleEdges) {
-            const groups = [];
-            const outMap = new Map();
-
-            // Paso 1: Agrupar por origen + etiqueta (1 -> N)
+            const map = new Map();
             visibleEdges.forEach(entry => {
                 const labelNorm = (entry.edge.label || '').trim().toLowerCase();
-                if (!labelNorm) {
-                    groups.push({ type: 'single', items: [entry] });
-                    return;
-                }
-                const outKey = `${entry.edge.source}|${labelNorm}`;
-                if (!outMap.has(outKey)) outMap.set(outKey, []);
-                outMap.get(outKey).push(entry);
+                const key = labelNorm ? `${entry.edge.source}|${labelNorm}` : `__single__${entry.edge.id}`;
+                if (!map.has(key)) map.set(key, []);
+                map.get(key).push(entry);
             });
-
-            const leftovers = [];
-            outMap.forEach(entries => {
-                if (entries.length > 1) {
-                    groups.push({ type: 'out', items: entries });
-                } else {
-                    leftovers.push(entries[0]);
-                }
-            });
-
-            // Paso 2: Con las que quedaron sueltas, agrupar por destino + etiqueta (N -> 1)
-            const inMap = new Map();
-            leftovers.forEach(entry => {
-                const labelNorm = (entry.edge.label || '').trim().toLowerCase();
-                const inKey = `${entry.edge.target}|${labelNorm}`;
-                if (!inMap.has(inKey)) inMap.set(inKey, []);
-                inMap.get(inKey).push(entry);
-            });
-
-            inMap.forEach(entries => {
-                if (entries.length > 1) {
-                    groups.push({ type: 'in', items: entries });
-                } else {
-                    groups.push({ type: 'single', items: entries });
-                }
-            });
-
-            return groups;
+            return Array.from(map.values());
         }
 
         // ============================================================
@@ -664,6 +640,41 @@
         // 3. HELPERS DE JERARQUÍA Y TAMAÑO
         // ============================================================
         const getChildren = (id) => diagramData.nodes.filter(n => n.parentId === id);
+        const getPortalChildren = (id) => diagramData.nodes.filter(n => n.portalParentId === id);
+        const getAllLogicalChildren = (id) => diagramData.nodes.filter(n => n.parentId === id || n.portalParentId === id);
+
+        function focusOnPortalChildren(parentNode) {
+            const pChildren = getPortalChildren(parentNode.id);
+            if (pChildren.length === 0) return false;
+            // Seleccionar la primera sub-caja externa o encuadrar el grupo
+            selectedNodeId = pChildren[0].id;
+            selectedEdgeId = null;
+            if (currentMode === '2d') {
+                let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+                pChildren.forEach(c => {
+                    const wp = getWorldPosition(c);
+                    minX = Math.min(minX, wp.x - 1.5);
+                    maxX = Math.max(maxX, wp.x + 1.5);
+                    minZ = Math.min(minZ, wp.z - 1.0);
+                    maxZ = Math.max(maxZ, wp.z + 1.0);
+                });
+                const cx = ((minX + maxX) / 2) * PX_PER_UNIT;
+                const cz = ((minZ + maxZ) / 2) * PX_PER_UNIT;
+                pan2D.x = window.innerWidth / 2 - cx * zoom2D;
+                pan2D.y = window.innerHeight / 2 - cz * zoom2D;
+                apply2DTransform();
+            } else {
+                const avg = new THREE.Vector3();
+                pChildren.forEach(c => avg.add(getWorldPosition(c)));
+                avg.divideScalar(pChildren.length);
+                const dist = Math.max(7, pChildren.length * 2.4);
+                camLerpTargetLook = avg.clone();
+                camLerpTargetPos = avg.clone().add(new THREE.Vector3(dist * 0.25, dist * 0.55, dist * 0.85));
+            }
+            rebuildAll();
+            showToast(`Ir a ${pChildren.length} sub-caja(s) de "${parentNode.name}"`);
+            return true;
+        }
 
         function isAncestorExpanded(node) {
             let cur = node;
@@ -819,7 +830,7 @@
 
                 const labelEl = document.createElement('div');
                 labelEl.className = 'node-label' + (isContainer ? ' container-label' : '') + (selectedNodeId === node.id ? ' selected' : '');
-                const childCount = getChildren(node.id).length;
+                const childCount = getAllLogicalChildren(node.id).length;
                 labelEl.textContent = node.name + (childCount > 0 && !node.expanded ? ` (${childCount})` : '');
                 labelEl.style.display = visible && currentMode === '3d' ? 'block' : 'none';
                 labelsContainer.appendChild(labelEl);
@@ -838,11 +849,8 @@
             });
 
             const groups = buildEdgeGroups(visibleEdges);
-            groups.forEach(groupObj => {
-                const group = groupObj.items;
-                const type = groupObj.type;
-
-                if (type === 'out' || type === 'in') {
+            groups.forEach(group => {
+                if (group.length > 1) {
                     const first = group[0];
                     const anySelected = group.some(g => g.edge.id === selectedEdgeId);
                     const trunkColor = anySelected ? 0xfbbf24 : 0x38bdf8;
@@ -853,16 +861,6 @@
                     );
                     edgesGroup.add(trunkMesh);
                     edgesGroup.add(hubMesh);
-
-                    // Si es 'in' (N -> 1), la punta de flecha va en el tronco final
-                    let trunkCone = null;
-                    if (type === 'in') {
-                        const coneGeo = new THREE.ConeGeometry(anySelected ? 0.2 : 0.14, anySelected ? 0.48 : 0.36, 12);
-                        coneGeo.rotateX(Math.PI / 2);
-                        trunkCone = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: trunkColor }));
-                        trunkCone.userData = { type: 'edge', id: first.edge.id };
-                        edgesGroup.add(trunkCone);
-                    }
 
                     const nums = group.map(g => `#${g.num}`).join(', ');
                     const labelText = `${nums} · ${first.edge.label.trim()}`;
@@ -875,25 +873,18 @@
                         const isSel = edge.id === selectedEdgeId;
                         const col = isSel ? 0xfbbf24 : 0x94a3b8;
                         const lineMesh = makeCylinderMesh(col, isSel ? 0.06 : 0.038, { type: 'edge', id: edge.id });
+                        const coneGeo = new THREE.ConeGeometry(isSel ? 0.19 : 0.13, isSel ? 0.46 : 0.34, 12);
+                        coneGeo.rotateX(Math.PI / 2);
+                        const coneMesh = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: col }));
+                        coneMesh.userData = { type: 'edge', id: edge.id };
                         edgesGroup.add(lineMesh);
-
-                        // Si es 'out' (1 -> N), cada rama tiene su propia flecha hacia el destino
-                        let coneMesh = null;
-                        if (type === 'out') {
-                            const coneGeo = new THREE.ConeGeometry(isSel ? 0.19 : 0.13, isSel ? 0.46 : 0.34, 12);
-                            coneGeo.rotateX(Math.PI / 2);
-                            coneMesh = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: col }));
-                            coneMesh.userData = { type: 'edge', id: edge.id };
-                            edgesGroup.add(coneMesh);
-                        }
+                        edgesGroup.add(coneMesh);
                         return { edge, line: lineMesh, cone: coneMesh };
                     });
 
                     groupedEdgeVisuals3D.push({
-                        type,
-                        anchorId: type === 'out' ? first.edge.source : first.edge.target,
+                        sourceId: first.edge.source,
                         trunk: trunkMesh,
-                        trunkCone,
                         hub: hubMesh,
                         labelEl,
                         branches
@@ -1036,7 +1027,7 @@
                 el.style.boxShadow = node.expanded ? 'none' : '0 8px 20px rgba(0,0,0,0.45)';
                 el.style.zIndex = 10 + getDepth(node) * 2;
 
-                const childCount = getChildren(node.id).length;
+                const childCount = getAllLogicalChildren(node.id).length;
                 const fullTitle = `${node.name}${childCount > 0 && !node.expanded ? ` (${childCount})` : ''}`;
                 const header = document.createElement('div');
                 header.className = 'node-2d-header';
@@ -1054,9 +1045,13 @@
                     e.stopPropagation();
                     addChildToNode(node.id);
                 });
-                // Botón expandir / contraer
+                // Botón expandir / contraer (o ir a sub-cajas externas si tiene)
                 header.querySelector('.btn-2d-toggle').addEventListener('pointerdown', (e) => {
                     e.stopPropagation();
+                    if (getPortalChildren(node.id).length > 0) {
+                        focusOnPortalChildren(node);
+                        return;
+                    }
                     node.expanded = !node.expanded;
                     selectedNodeId = node.id;
                     rebuildAll();
@@ -1080,6 +1075,10 @@
 
                 el.addEventListener('dblclick', (e) => {
                     e.stopPropagation();
+                    if (getPortalChildren(node.id).length > 0) {
+                        focusOnPortalChildren(node);
+                        return;
+                    }
                     node.expanded = !node.expanded;
                     selectedNodeId = node.id;
                     rebuildAll();
@@ -1088,7 +1087,7 @@
                 nodes2dLayer.appendChild(el);
             });
 
-            // Preparar aristas visibles y agrupar (1->N y N->1)
+            // Preparar aristas visibles y agrupar las que comparten origen y nombre
             const visibleEdges = [];
             diagramData.edges.forEach((edge, index) => {
                 const s = diagramData.nodes.find(n => n.id === edge.source);
@@ -1099,50 +1098,38 @@
             });
 
             const groups = buildEdgeGroups(visibleEdges);
-            groups.forEach(groupObj => {
-                const group = groupObj.items;
-                const type = groupObj.type;
-
-                if (type === 'out' || type === 'in') {
+            groups.forEach(group => {
+                if (group.length > 1) {
                     const first = group[0];
-                    const anchorId = type === 'out' ? first.edge.source : first.edge.target;
-                    const anchorNode = diagramData.nodes.find(n => n.id === anchorId);
-                    const ap = getWorldPosition(anchorNode);
-                    const ax = ap.x * PX_PER_UNIT + 5000;
-                    const ay = ap.z * PX_PER_UNIT + 5000;
+                    const s = diagramData.nodes.find(n => n.id === first.edge.source);
+                    const sp = getWorldPosition(s);
+                    const sx = sp.x * PX_PER_UNIT + 5000;
+                    const sy = sp.z * PX_PER_UNIT + 5000;
 
+                    // Promedio de destinos para calcular el punto de ramificación
                     let avgX = 0, avgY = 0;
-                    const others = group.map(({ edge, num }) => {
-                        const otherId = type === 'out' ? edge.target : edge.source;
-                        const oNode = diagramData.nodes.find(n => n.id === otherId);
-                        const op = getWorldPosition(oNode);
-                        const ox = op.x * PX_PER_UNIT + 5000;
-                        const oy = op.z * PX_PER_UNIT + 5000;
-                        avgX += ox;
-                        avgY += oy;
-                        return { edge, num, ox, oy };
+                    const targets = group.map(({ edge, num }) => {
+                        const t = diagramData.nodes.find(n => n.id === edge.target);
+                        const tp = getWorldPosition(t);
+                        const tx = tp.x * PX_PER_UNIT + 5000;
+                        const ty = tp.z * PX_PER_UNIT + 5000;
+                        avgX += tx;
+                        avgY += ty;
+                        return { edge, num, tx, ty };
                     });
-                    avgX /= others.length;
-                    avgY /= others.length;
+                    avgX /= targets.length;
+                    avgY /= targets.length;
 
-                    const hx = ax + (avgX - ax) * 0.45;
-                    const hy = ay + (avgY - ay) * 0.45;
+                    const hx = sx + (avgX - sx) * 0.45;
+                    const hy = sy + (avgY - sy) * 0.45;
                     const anySelected = group.some(g => g.edge.id === selectedEdgeId);
 
                     // Tronco único
                     const trunk = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-                    if (type === 'out') {
-                        trunk.setAttribute('x1', ax);
-                        trunk.setAttribute('y1', ay);
-                        trunk.setAttribute('x2', hx);
-                        trunk.setAttribute('y2', hy);
-                    } else {
-                        trunk.setAttribute('x1', hx);
-                        trunk.setAttribute('y1', hy);
-                        trunk.setAttribute('x2', ax);
-                        trunk.setAttribute('y2', ay);
-                        trunk.setAttribute('marker-end', anySelected ? 'url(#arrow-selected)' : 'url(#arrow-default)');
-                    }
+                    trunk.setAttribute('x1', sx);
+                    trunk.setAttribute('y1', sy);
+                    trunk.setAttribute('x2', hx);
+                    trunk.setAttribute('y2', hy);
                     trunk.setAttribute('stroke', anySelected ? '#fbbf24' : '#38bdf8');
                     trunk.setAttribute('stroke-width', anySelected ? '3.5' : '2.5');
                     trunk.style.pointerEvents = 'stroke';
@@ -1163,24 +1150,17 @@
                     dot.setAttribute('fill', anySelected ? '#fbbf24' : '#38bdf8');
                     svgEdgesLayer.appendChild(dot);
 
-                    // Ramas
-                    others.forEach(({ edge, ox, oy }) => {
+                    // Ramas hacia cada caja destino
+                    targets.forEach(({ edge, tx, ty }) => {
                         const isSelected = selectedEdgeId === edge.id;
                         const branch = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-                        if (type === 'out') {
-                            branch.setAttribute('x1', hx);
-                            branch.setAttribute('y1', hy);
-                            branch.setAttribute('x2', ox);
-                            branch.setAttribute('y2', oy);
-                            branch.setAttribute('marker-end', isSelected ? 'url(#arrow-selected)' : 'url(#arrow-default)');
-                        } else {
-                            branch.setAttribute('x1', ox);
-                            branch.setAttribute('y1', oy);
-                            branch.setAttribute('x2', hx);
-                            branch.setAttribute('y2', hy);
-                        }
+                        branch.setAttribute('x1', hx);
+                        branch.setAttribute('y1', hy);
+                        branch.setAttribute('x2', tx);
+                        branch.setAttribute('y2', ty);
                         branch.setAttribute('stroke', isSelected ? '#fbbf24' : '#94a3b8');
                         branch.setAttribute('stroke-width', isSelected ? '3' : '2');
+                        branch.setAttribute('marker-end', isSelected ? 'url(#arrow-selected)' : 'url(#arrow-default)');
                         branch.style.pointerEvents = 'stroke';
                         branch.style.cursor = 'pointer';
                         branch.addEventListener('click', (e) => {
@@ -1192,9 +1172,9 @@
                         svgEdgesLayer.appendChild(branch);
                     });
 
-                    // UN SOLO texto compartido
+                    // UN SOLO texto compartido para todas las flechas del grupo
                     const nums = group.map(g => `#${g.num}`).join(', ');
-                    drawSvgTextLabel((ax + hx) / 2, (ay + hy) / 2 - 12, `${nums} · ${first.edge.label.trim()}`, anySelected, () => {
+                    drawSvgTextLabel((sx + hx) / 2, (sy + hy) / 2 - 12, `${nums} · ${first.edge.label.trim()}`, anySelected, () => {
                         selectedEdgeId = first.edge.id;
                         selectedNodeId = null;
                         rebuildAll();
@@ -1341,10 +1321,16 @@
 
                     document.getElementById('node-name-input').value = node.name;
                     document.getElementById('node-color-input').value = node.color;
-                    const count = getChildren(node.id).length;
-                    document.getElementById('node-children-badge').textContent = `${count} hijo${count === 1 ? '' : 's'}`;
-                    document.getElementById('expand-text').textContent = node.expanded ? 'Contraer contenedor' : 'Expandir contenedor';
-                    document.getElementById('expand-icon').textContent = node.expanded ? '⤡' : '⤢';
+                    const count = getAllLogicalChildren(node.id).length;
+                    document.getElementById('node-children-badge').textContent = `${count} sub-caja${count === 1 ? '' : 's'}`;
+                    const pCount = getPortalChildren(node.id).length;
+                    if (pCount > 0) {
+                        document.getElementById('expand-text').textContent = `Ir a sub-cajas (${pCount})`;
+                        document.getElementById('expand-icon').textContent = '↗';
+                    } else {
+                        document.getElementById('expand-text').textContent = node.expanded ? 'Contraer contenedor' : 'Expandir contenedor';
+                        document.getElementById('expand-icon').textContent = node.expanded ? '⤡' : '⤢';
+                    }
                 }
             } else if (selectedEdgeId) {
                 const edge = diagramData.edges.find(e => e.id === selectedEdgeId);
@@ -1372,6 +1358,47 @@
         function addChildToNode(parentId) {
             const parent = diagramData.nodes.find(n => n.id === parentId);
             if (!parent) return;
+            const isNested = !!parent.parentId; // Solo la 3.ª caja (hija de una 2.ª caja) sale fuera de la caja principal; a partir de ahí puede tener sub-cajas adentro
+
+            if (isNested) {
+                // 3ra caja (o más): se crea EN EL MISMO ESPACIO pero FUERA de la caja principal
+                const existing = getPortalChildren(parent.id);
+                const count = existing.length;
+                const parentWorld = getWorldPosition(parent);
+                let rootNode = parent;
+                while (rootNode.parentId) {
+                    const p = diagramData.nodes.find(n => n.id === rootNode.parentId);
+                    if (!p) break;
+                    rootNode = p;
+                }
+                const rootSize = computeTargetSize(rootNode);
+                const baseZ = rootNode.pos.z + rootSize.z / 2 + 3.2;
+                const offsetX = (count % 4 - 1.5) * 2.8;
+                const offsetZ = Math.floor(count / 4) * 2.2;
+
+                const id = 'node-' + Date.now();
+                const newNode = {
+                    id,
+                    name: `${parent.name} · Sub ${count + 1}`,
+                    parentId: null,
+                    portalParentId: parent.id,
+                    pos: {
+                        x: +(parentWorld.x + offsetX).toFixed(1),
+                        y: +(rootNode.pos.y).toFixed(1),
+                        z: +(baseZ + offsetZ).toFixed(1)
+                    },
+                    color: '#fb923c',
+                    expanded: false
+                };
+                diagramData.nodes.push(newNode);
+                selectedNodeId = id;
+                rebuildAll();
+                focusCameraOnNode(newNode);
+                showToast(`Sub-caja externa creada fuera de "${rootNode.name}"`);
+                return;
+            }
+
+            // 2da caja: se crea normalmente dentro de la caja principal
             parent.expanded = true;
             const count = getChildren(parent.id).length;
             const id = 'node-' + Date.now();
@@ -1516,6 +1543,10 @@
         document.getElementById('toggle-expand-btn').addEventListener('click', () => {
             const n = diagramData.nodes.find(nd => nd.id === selectedNodeId);
             if (!n) return;
+            if (getPortalChildren(n.id).length > 0) {
+                focusOnPortalChildren(n);
+                return;
+            }
             n.expanded = !n.expanded;
             rebuildAll();
             focusCameraOnNode(n);
@@ -1545,7 +1576,7 @@
         document.querySelectorAll('.color-swatch').forEach(b => b.addEventListener('click', () => applyColor(b.dataset.color)));
 
         function deleteRecursive(id) {
-            getChildren(id).forEach(c => deleteRecursive(c.id));
+            getAllLogicalChildren(id).forEach(c => deleteRecursive(c.id));
             diagramData.nodes = diagramData.nodes.filter(n => n.id !== id);
             diagramData.edges = diagramData.edges.filter(e => e.source !== id && e.target !== id);
         }
@@ -1653,11 +1684,7 @@
             edgeObjects.forEach(o => { if (o.group.visible) targets.push(o.line, o.cone); });
             groupedEdgeVisuals3D.forEach(g => {
                 targets.push(g.trunk);
-                if (g.trunkCone) targets.push(g.trunkCone);
-                g.branches.forEach(b => {
-                    targets.push(b.line);
-                    if (b.cone) targets.push(b.cone);
-                });
+                g.branches.forEach(b => targets.push(b.line, b.cone));
             });
             const hits = raycaster.intersectObjects(targets, false);
             if (!hits.length) return null;
@@ -1743,6 +1770,10 @@
             if (hit && hit.object.userData.type === 'node') {
                 const node = diagramData.nodes.find(n => n.id === hit.object.userData.id);
                 if (!node) return;
+                if (getPortalChildren(node.id).length > 0) {
+                    focusOnPortalChildren(node);
+                    return;
+                }
                 selectedNodeId = node.id;
                 node.expanded = !node.expanded;
                 rebuildAll();
@@ -1802,64 +1833,39 @@
                 }
             });
 
-            // 2. Aristas agrupadas (un tronco + etiqueta única -> ramas)
+            // 2. Aristas agrupadas (un tronco + etiqueta única -> ramas hacia destinos)
             groupedEdgeVisuals3D.forEach(g => {
-                const aObj = nodeObjects.get(g.anchorId);
-                if (!aObj || !aObj.group.visible) return;
-                const pAnchor = aObj.group.position.clone();
+                const sObj = nodeObjects.get(g.sourceId);
+                if (!sObj || !sObj.group.visible) return;
+                const pStart = sObj.group.position.clone();
 
                 const avg = new THREE.Vector3();
                 let count = 0;
                 g.branches.forEach(b => {
-                    const otherId = g.type === 'out' ? b.edge.target : b.edge.source;
-                    const oObj = nodeObjects.get(otherId);
-                    if (oObj && oObj.group.visible) {
-                        avg.add(oObj.group.position);
+                    const tObj = nodeObjects.get(b.edge.target);
+                    if (tObj && tObj.group.visible) {
+                        avg.add(tObj.group.position);
                         count++;
                     }
                 });
                 if (count === 0) return;
                 avg.divideScalar(count);
 
-                const hubPos = pAnchor.clone().lerp(avg, 0.45);
+                const hubPos = pStart.clone().lerp(avg, 0.45);
+                const trunkDir = hubPos.clone().sub(pStart);
+                const trunkLen = trunkDir.length();
+                if (trunkLen > 0.1) {
+                    g.trunk.visible = true;
+                    g.trunk.position.copy(pStart);
+                    g.trunk.lookAt(hubPos);
+                    g.trunk.scale.set(1, 1, trunkLen);
+                } else {
+                    g.trunk.visible = false;
+                }
                 g.hub.position.copy(hubPos);
 
-                if (g.type === 'out') {
-                    const trunkDir = hubPos.clone().sub(pAnchor);
-                    const trunkLen = trunkDir.length();
-                    if (trunkLen > 0.1) {
-                        g.trunk.visible = true;
-                        g.trunk.position.copy(pAnchor);
-                        g.trunk.lookAt(hubPos);
-                        g.trunk.scale.set(1, 1, trunkLen);
-                    } else {
-                        g.trunk.visible = false;
-                    }
-                } else {
-                    const dir = pAnchor.clone().sub(hubPos);
-                    const dist = dir.length();
-                    if (dist > 0.2) {
-                        dir.normalize();
-                        const endOff = Math.min(aObj.currentSize.x * 0.35 + 0.2, dist * 0.35);
-                        const aEnd = pAnchor.clone().addScaledVector(dir, -endOff);
-                        const len = hubPos.distanceTo(aEnd);
-                        g.trunk.visible = true;
-                        g.trunk.position.copy(hubPos);
-                        g.trunk.lookAt(aEnd);
-                        g.trunk.scale.set(1, 1, Math.max(0.05, len - 0.16));
-                        if (g.trunkCone) {
-                            g.trunkCone.visible = true;
-                            g.trunkCone.position.copy(aEnd);
-                            g.trunkCone.lookAt(pAnchor);
-                        }
-                    } else {
-                        g.trunk.visible = false;
-                        if (g.trunkCone) g.trunkCone.visible = false;
-                    }
-                }
-
                 if (currentMode === '3d') {
-                    const mid = pAnchor.clone().lerp(hubPos, 0.55);
+                    const mid = pStart.clone().lerp(hubPos, 0.55);
                     mid.y += 0.3;
                     const sc = projectToScreen(mid);
                     g.labelEl.style.display = sc.visible ? 'block' : 'none';
@@ -1870,47 +1876,31 @@
                 }
 
                 g.branches.forEach(b => {
-                    const otherId = g.type === 'out' ? b.edge.target : b.edge.source;
-                    const oObj = nodeObjects.get(otherId);
-                    if (!oObj || !oObj.group.visible) {
+                    const tObj = nodeObjects.get(b.edge.target);
+                    if (!tObj || !tObj.group.visible) {
                         b.line.visible = false;
-                        if (b.cone) b.cone.visible = false;
+                        b.cone.visible = false;
                         return;
                     }
-                    const pOther = oObj.group.position.clone();
-                    if (g.type === 'out') {
-                        const dir = pOther.clone().sub(hubPos);
-                        const dist = dir.length();
-                        if (dist < 0.2) {
-                            b.line.visible = false;
-                            if (b.cone) b.cone.visible = false;
-                            return;
-                        }
-                        dir.normalize();
-                        const endOff = Math.min(oObj.currentSize.x * 0.35 + 0.2, dist * 0.35);
-                        const aEnd = pOther.clone().addScaledVector(dir, -endOff);
-                        const len = hubPos.distanceTo(aEnd);
-                        b.line.visible = true;
-                        b.line.position.copy(hubPos);
-                        b.line.lookAt(aEnd);
-                        b.line.scale.set(1, 1, Math.max(0.05, len - 0.16));
-                        if (b.cone) {
-                            b.cone.visible = true;
-                            b.cone.position.copy(aEnd);
-                            b.cone.lookAt(pOther);
-                        }
-                    } else {
-                        const dir = hubPos.clone().sub(pOther);
-                        const dist = dir.length();
-                        if (dist < 0.1) {
-                            b.line.visible = false;
-                            return;
-                        }
-                        b.line.visible = true;
-                        b.line.position.copy(pOther);
-                        b.line.lookAt(hubPos);
-                        b.line.scale.set(1, 1, dist);
+                    const pEnd = tObj.group.position.clone();
+                    const dir = pEnd.clone().sub(hubPos);
+                    const dist = dir.length();
+                    if (dist < 0.2) {
+                        b.line.visible = false;
+                        b.cone.visible = false;
+                        return;
                     }
+                    dir.normalize();
+                    const endOff = Math.min(tObj.currentSize.x * 0.35 + 0.2, dist * 0.35);
+                    const aEnd = pEnd.clone().addScaledVector(dir, -endOff);
+                    const len = hubPos.distanceTo(aEnd);
+                    b.line.visible = true;
+                    b.cone.visible = true;
+                    b.line.position.copy(hubPos);
+                    b.line.lookAt(aEnd);
+                    b.line.scale.set(1, 1, Math.max(0.05, len - 0.16));
+                    b.cone.position.copy(aEnd);
+                    b.cone.lookAt(pEnd);
                 });
             });
         }
