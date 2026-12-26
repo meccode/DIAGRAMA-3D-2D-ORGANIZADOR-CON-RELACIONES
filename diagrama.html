@@ -1,20 +1,9 @@
-
-
-
-
-Marco Paucar
-
-
-Diagrama-3D-2D-v7
-
-Exportar
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Diagrama 3D / 2D Interactivo - v7</title>
+    <title>Diagrama 3D / 2D Interactivo - v9</title>
     <!-- Tailwind CSS para una interfaz moderna y responsiva -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Fuente Inter -->
@@ -226,33 +215,43 @@ Exportar
 
     <!-- ================== BARRA SUPERIOR (Toolbar) ================== -->
     <header class="fixed top-3 left-3 right-3 z-30 flex items-center justify-between gap-2 pointer-events-none">
-        <!-- Izquierda: Botón Plantillas + Marca + Toggle 3D / 2D -->
-        <div class="flex items-center gap-2 pointer-events-auto bg-slate-900/85 backdrop-blur-xl border border-slate-700/70 rounded-2xl p-1.5 shadow-xl">
-            <button id="toggle-templates-btn" title="Mostrar/Ocultar Plantillas e Historial" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium px-2.5 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
-                <span>📋</span><span class="hidden md:inline">Plantillas</span>
+        <!-- Izquierda: Botón Plantillas + Toggle 3D / 2D + Undo/Redo -->
+        <div class="flex items-center gap-1.5 pointer-events-auto bg-slate-900/85 backdrop-blur-xl border border-slate-700/70 rounded-2xl p-1.5 shadow-xl">
+            <button id="toggle-templates-btn" title="Mostrar/Ocultar Plantillas de texto" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium px-2.5 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
+                <span>📋</span><span class="hidden lg:inline">Plantillas</span>
             </button>
-            <div class="hidden sm:flex items-center gap-2 pl-2 pr-2 border-r border-slate-700/70">
+            <div class="hidden xl:flex items-center gap-2 pl-2 pr-2 border-r border-slate-700/70">
                 <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></span>
                 <span class="text-xs font-bold tracking-tight text-white">Arquitectura</span>
             </div>
             <!-- Interruptor 3D | 2D -->
             <div class="flex items-center bg-slate-950/70 rounded-xl p-0.5 border border-slate-800">
-                <button id="mode-3d-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-sky-600 text-white shadow-sm">
+                <button id="mode-3d-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-sky-600 text-white shadow-sm">
                     3D
                 </button>
-                <button id="mode-2d-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white">
-                    2D Fácil
+                <button id="mode-2d-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white">
+                    2D
+                </button>
+            </div>
+            <div class="w-px h-5 bg-slate-700/70 mx-0.5"></div>
+            <!-- Undo / Redo en memoria -->
+            <div class="flex items-center gap-1">
+                <button id="undo-btn" title="Deshacer (Ctrl+Z)" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold px-2 py-1.5 rounded-xl transition disabled:opacity-35 disabled:cursor-not-allowed" disabled>
+                    ↶
+                </button>
+                <button id="redo-btn" title="Rehacer (Ctrl+Y / Ctrl+Shift+Z)" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold px-2 py-1.5 rounded-xl transition disabled:opacity-35 disabled:cursor-not-allowed" disabled>
+                    ↷
                 </button>
             </div>
         </div>
 
         <!-- Centro: Botones de navegación (Ver Todo, Enfocar, Crear) -->
-        <div class="flex items-center gap-1.5 pointer-events-auto bg-slate-900/85 backdrop-blur-xl border border-slate-700/70 rounded-2xl p-1.5 shadow-xl overflow-x-auto max-w-[54vw]">
-            <button id="fit-all-btn" title="Atajo: R o Espacio" class="bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-200 text-xs font-semibold px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
-                <span>⊞</span> Ver Todo <kbd class="hidden md:inline text-[9px] bg-slate-900/70 px-1 py-0.5 rounded text-sky-300">R</kbd>
+        <div class="flex items-center gap-1.5 pointer-events-auto bg-slate-900/85 backdrop-blur-xl border border-slate-700/70 rounded-2xl p-1.5 shadow-xl overflow-x-auto max-w-[46vw]">
+            <button id="fit-all-btn" title="Atajo: R o Espacio" class="bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-200 text-xs font-semibold px-2.5 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
+                <span>⊞</span> <span class="hidden sm:inline">Ver Todo</span> <kbd class="hidden md:inline text-[9px] bg-slate-900/70 px-1 py-0.5 rounded text-sky-300">R</kbd>
             </button>
             <button id="focus-node-btn" title="Atajo: F" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium px-2.5 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap disabled:opacity-40" disabled>
-                <span>◎</span> Enfocar
+                <span>◎</span> <span class="hidden lg:inline">Enfocar</span>
             </button>
             <div class="w-px h-5 bg-slate-700/70 mx-0.5"></div>
             <button id="add-root-btn" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-2.5 py-1.5 rounded-xl transition whitespace-nowrap">
@@ -263,9 +262,13 @@ Exportar
             </button>
         </div>
 
-        <!-- Derecha: Datos JSON + Toggle Inspector -->
+        <!-- Derecha: Versiones (Git-lite) + Datos JSON + Toggle Inspector -->
         <div class="flex items-center gap-1.5 pointer-events-auto bg-slate-900/85 backdrop-blur-xl border border-slate-700/70 rounded-2xl p-1.5 shadow-xl">
-            <button id="export-json-btn" title="Exportar JSON" class="hidden sm:inline-flex bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 text-xs font-medium px-2.5 py-1.5 rounded-xl transition">
+            <button id="toggle-versions-btn" title="Gestor de Versiones y Ramas (Git-lite)" class="bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/40 text-indigo-200 text-xs font-semibold px-2.5 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
+                <span>⎇</span>
+                <span id="active-version-pill" class="max-w-[110px] truncate">main · v1</span>
+            </button>
+            <button id="export-json-btn" title="Exportar JSON (con opción de incluir versiones)" class="hidden sm:inline-flex bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 text-xs font-medium px-2.5 py-1.5 rounded-xl transition">
                 ⬇ JSON
             </button>
             <button id="import-json-btn" title="Importar JSON" class="hidden sm:inline-flex bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium px-2.5 py-1.5 rounded-xl transition">
@@ -313,6 +316,77 @@ Exportar
         </div>
     </aside>
 
+    <!-- ================== PANEL GESTOR DE VERSIONES Y RAMAS (Git-lite) ================== -->
+    <div id="versions-modal" class="hidden fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="w-full max-w-md max-h-[85vh] bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+            <!-- Encabezado -->
+            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-indigo-400 text-base">⎇</span>
+                    <div>
+                        <h2 class="text-xs font-bold text-white tracking-tight">Versiones y Ramas (Git-lite)</h2>
+                        <p class="text-[10px] text-slate-400">Snapshots persistentes · máx. 25</p>
+                    </div>
+                </div>
+                <button id="close-versions-btn" class="text-slate-400 hover:text-white text-sm px-2 py-1 rounded-lg hover:bg-slate-800 transition">✕</button>
+            </div>
+
+            <!-- Contenido -->
+            <div class="flex-1 overflow-y-auto p-4 space-y-4">
+                <!-- Selector y creación de ramas -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Rama activa</label>
+                        <button id="delete-branch-btn" class="text-[10px] text-rose-400 hover:text-rose-300 transition hidden">Eliminar rama</button>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-wrap" id="branches-chips"></div>
+                    <div class="flex items-center gap-1.5 pt-1">
+                        <input id="new-branch-input" type="text" placeholder="Nueva rama (ej: experimento-auth)" class="flex-1 min-w-0 bg-slate-950/90 border border-slate-700 focus:border-indigo-400 focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500">
+                        <button id="create-branch-btn" class="shrink-0 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+                            ＋ Bifurcar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Guardar o actualizar snapshot -->
+                <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 space-y-2">
+                    <label class="block text-[10px] font-semibold uppercase tracking-wider text-sky-400">Guardar estado actual</label>
+                    <input id="snapshot-name-input" type="text" placeholder="Nombre (ej: v1.1 - Auth agregada)" class="w-full bg-slate-900 border border-slate-700 focus:border-sky-400 focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500">
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="save-new-snapshot-btn" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold py-1.5 rounded-lg transition">
+                            Guardar nueva
+                        </button>
+                        <button id="update-snapshot-btn" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-semibold py-1.5 rounded-lg transition">
+                            Actualizar activa
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Lista de snapshots de la rama activa -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                            Snapshots en <span id="versions-branch-label" class="text-indigo-300">main</span>
+                        </h3>
+                        <span id="versions-count-badge" class="text-[10px] text-slate-400">0/25</span>
+                    </div>
+                    <div id="snapshots-list" class="space-y-1.5 max-h-56 overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+
+            <!-- Pie: Respaldo JSON completo -->
+            <div class="px-4 py-2.5 border-t border-slate-800 bg-slate-950/40 flex items-center justify-between gap-2">
+                <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
+                    <input id="export-include-versions-chk" type="checkbox" checked class="rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-0">
+                    <span>Incluir versiones al exportar JSON</span>
+                </label>
+                <button id="modal-export-full-btn" class="bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold px-2.5 py-1 rounded-lg transition whitespace-nowrap">
+                    ⬇ Respaldo
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ================== PANEL INSPECTOR DERECHO ================== -->
     <aside id="inspector-panel" class="fixed top-16 right-3 bottom-14 z-20 w-72 max-w-[calc(100vw-1.5rem)] bg-slate-900/88 backdrop-blur-xl border border-slate-700/70 rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-transform duration-300 translate-x-0">
         <div class="px-3.5 py-2.5 border-b border-slate-800 flex items-center justify-between">
@@ -326,7 +400,7 @@ Exportar
                 <div class="text-2xl opacity-60">📦</div>
                 <p class="text-xs text-slate-300 font-medium">Ninguna caja seleccionada</p>
                 <p class="text-[11px] text-slate-400 leading-relaxed">
-                    Haz clic en una caja o flecha para editarla. Usa <strong>2D Fácil</strong> arriba si quieres organizar sub-cajas rápidamente.
+                    Haz clic en una caja o flecha para editarla. Usa <strong>2D</strong> arriba si quieres organizar sub-cajas rápidamente.
                 </p>
             </div>
 
@@ -410,23 +484,26 @@ Exportar
     </aside>
 
     <!-- Toast de notificaciones (sin alert()) -->
-    <div id="toast" class="fixed bottom-14 left-4 z-40 bg-slate-800/95 backdrop-blur border border-slate-600 text-slate-100 text-xs font-medium px-4 py-2 rounded-xl shadow-xl opacity-0 pointer-events-none transition-opacity duration-300"></div>
+    <div id="toast" class="fixed bottom-14 left-4 z-50 bg-slate-800/95 backdrop-blur border border-slate-600 text-slate-100 text-xs font-medium px-4 py-2 rounded-xl shadow-xl opacity-0 pointer-events-none transition-opacity duration-300"></div>
 
     <!-- Barra inferior de ayuda contextual -->
     <footer id="help-footer" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 max-w-[95vw] bg-slate-900/85 backdrop-blur-md border border-slate-700/60 px-4 py-1.5 rounded-full shadow-lg text-[11px] text-slate-300 flex items-center gap-3 whitespace-nowrap overflow-x-auto">
+        <span><strong class="text-sky-400">Ctrl+Z / Y:</strong> Deshacer / Rehacer</span>
+        <span class="text-slate-600">|</span>
         <span><strong class="text-sky-400">R / Espacio:</strong> Ver Todo</span>
         <span class="text-slate-600">|</span>
         <span><strong class="text-sky-400">F:</strong> Enfocar</span>
         <span class="text-slate-600">|</span>
         <span><strong class="text-sky-400">Doble click:</strong> Expandir</span>
-        <span class="text-slate-600">|</span>
-        <span><strong class="text-sky-400">Arrastrar:</strong> Mover nodo</span>
     </footer>
 
     <script>
     (() => {
-        const STORAGE_KEY = 'diagrama_3d_2d_v7';
+        const STORAGE_KEY = 'diagrama_3d_2d_v8';
         const TEMPLATES_KEY = 'diagrama_3d_2d_templates_v1';
+        const VERSIONS_KEY = 'diagrama_3d_2d_versions_v1';
+        const MAX_HISTORY = 40;
+        const MAX_SNAPSHOTS = 25;
 
         // ============================================================
         // 1. DATOS INICIALES (Arquitectura Full-Stack)
@@ -450,6 +527,10 @@ Exportar
             ]
         };
 
+        function cloneData(obj) {
+            return JSON.parse(JSON.stringify(obj));
+        }
+
         function loadData() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
@@ -458,7 +539,7 @@ Exportar
                     if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) return parsed;
                 }
             } catch (e) { /* usar por defecto */ }
-            return JSON.parse(JSON.stringify(DEFAULT_DATA));
+            return cloneData(DEFAULT_DATA);
         }
 
         function saveData() {
@@ -478,7 +559,341 @@ Exportar
         let connectSourceId = null;
 
         // ============================================================
-        // 1B. PLANTILLAS / HISTORIAL DE TEXTO (CAJAS Y RELACIONES)
+        // 1A. UNDO / REDO EN MEMORIA (HASTA 40 ESTADOS)
+        // ============================================================
+        const historyStack = [];
+        const redoStack = [];
+        let pendingDragSnapshot = null;
+        let pendingInputSnapshotNode = null;
+        let pendingInputSnapshotEdge = null;
+
+        function updateUndoRedoButtons() {
+            const uBtn = document.getElementById('undo-btn');
+            const rBtn = document.getElementById('redo-btn');
+            if (uBtn) uBtn.disabled = historyStack.length === 0;
+            if (rBtn) rBtn.disabled = redoStack.length === 0;
+        }
+
+        function pushHistory(snapshotOverride = null) {
+            const snap = snapshotOverride ? cloneData(snapshotOverride) : cloneData(diagramData);
+            const snapStr = JSON.stringify(snap);
+            if (historyStack.length > 0 && JSON.stringify(historyStack[historyStack.length - 1]) === snapStr) {
+                return; // Evitar duplicados consecutivos
+            }
+            historyStack.push(snap);
+            if (historyStack.length > MAX_HISTORY) historyStack.shift();
+            redoStack.length = 0; // Cualquier nuevo cambio limpia la pila de rehacer
+            updateUndoRedoButtons();
+        }
+
+        function undo() {
+            if (historyStack.length === 0) return;
+            redoStack.push(cloneData(diagramData));
+            diagramData = historyStack.pop();
+            selectedNodeId = diagramData.nodes.some(n => n.id === selectedNodeId) ? selectedNodeId : null;
+            selectedEdgeId = diagramData.edges.some(e => e.id === selectedEdgeId) ? selectedEdgeId : null;
+            pendingInputSnapshotNode = null;
+            pendingInputSnapshotEdge = null;
+            updateUndoRedoButtons();
+            rebuildAll();
+            showToast('Deshecho');
+        }
+
+        function redo() {
+            if (redoStack.length === 0) return;
+            historyStack.push(cloneData(diagramData));
+            diagramData = redoStack.pop();
+            selectedNodeId = diagramData.nodes.some(n => n.id === selectedNodeId) ? selectedNodeId : null;
+            selectedEdgeId = diagramData.edges.some(e => e.id === selectedEdgeId) ? selectedEdgeId : null;
+            pendingInputSnapshotNode = null;
+            pendingInputSnapshotEdge = null;
+            updateUndoRedoButtons();
+            rebuildAll();
+            showToast('Rehecho');
+        }
+
+        // ============================================================
+        // 1B. VERSIONES Y RAMAS TIPO GIT (PERSISTENTES EN localStorage)
+        // ============================================================
+        function createInitialVersionsStore() {
+            const snapId = 'snap-' + Date.now();
+            return {
+                branches: ['main'],
+                activeBranch: 'main',
+                activeSnapshotId: snapId,
+                snapshots: [
+                    {
+                        id: snapId,
+                        name: 'v1',
+                        branch: 'main',
+                        timestamp: Date.now(),
+                        parentId: null,
+                        data: cloneData(diagramData)
+                    }
+                ]
+            };
+        }
+
+        function loadVersionsStore() {
+            try {
+                const raw = localStorage.getItem(VERSIONS_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed.branches) && Array.isArray(parsed.snapshots) && parsed.snapshots.length > 0) {
+                        return parsed;
+                    }
+                }
+            } catch (e) { /* ignorar */ }
+            return createInitialVersionsStore();
+        }
+
+        let versionsStore = loadVersionsStore();
+
+        function saveVersionsStore() {
+            try {
+                localStorage.setItem(VERSIONS_KEY, JSON.stringify(versionsStore));
+            } catch (e) {
+                showToast('Cuota de almacenamiento llena; elimina snapshots antiguos');
+            }
+            updateActiveVersionPill();
+        }
+
+        function formatTimestamp(ts) {
+            try {
+                const d = new Date(ts);
+                return d.toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+            } catch {
+                return '';
+            }
+        }
+
+        function updateActiveVersionPill() {
+            const pill = document.getElementById('active-version-pill');
+            if (!pill) return;
+            const activeSnap = versionsStore.snapshots.find(s => s.id === versionsStore.activeSnapshotId);
+            const snapLabel = activeSnap ? activeSnap.name : 'sin snapshot';
+            pill.textContent = `${versionsStore.activeBranch} · ${snapLabel}`;
+        }
+
+        function enforceSnapshotLimit() {
+            while (versionsStore.snapshots.length > MAX_SNAPSHOTS) {
+                // Eliminar el snapshot más antiguo que no sea el activo
+                const idx = versionsStore.snapshots.findIndex(s => s.id !== versionsStore.activeSnapshotId);
+                if (idx === -1) break;
+                versionsStore.snapshots.splice(idx, 1);
+            }
+        }
+
+        function renderVersionsUI() {
+            const chipsEl = document.getElementById('branches-chips');
+            const listEl = document.getElementById('snapshots-list');
+            const branchLabel = document.getElementById('versions-branch-label');
+            const countBadge = document.getElementById('versions-count-badge');
+            const delBranchBtn = document.getElementById('delete-branch-btn');
+
+            if (!chipsEl || !listEl) return;
+
+            // Ramas
+            chipsEl.innerHTML = '';
+            versionsStore.branches.forEach(branch => {
+                const isActive = branch === versionsStore.activeBranch;
+                const btn = document.createElement('button');
+                btn.className = isActive
+                    ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white border border-indigo-400 transition'
+                    : 'px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition';
+                btn.textContent = `⎇ ${branch}`;
+                btn.addEventListener('click', () => switchBranch(branch));
+                chipsEl.appendChild(btn);
+            });
+
+            delBranchBtn.classList.toggle('hidden', versionsStore.activeBranch === 'main' || versionsStore.branches.length <= 1);
+            branchLabel.textContent = versionsStore.activeBranch;
+            countBadge.textContent = `${versionsStore.snapshots.length}/${MAX_SNAPSHOTS}`;
+
+            // Snapshots de la rama activa (más recientes primero)
+            const branchSnaps = versionsStore.snapshots
+                .filter(s => s.branch === versionsStore.activeBranch)
+                .slice()
+                .sort((a, b) => b.timestamp - a.timestamp);
+
+            listEl.innerHTML = '';
+            if (branchSnaps.length === 0) {
+                listEl.innerHTML = `<div class="text-[11px] text-slate-500 text-center py-4">No hay snapshots en esta rama.</div>`;
+                return;
+            }
+
+            branchSnaps.forEach(snap => {
+                const isCurrent = snap.id === versionsStore.activeSnapshotId;
+                const nodeCount = snap.data?.nodes?.length || 0;
+                const edgeCount = snap.data?.edges?.length || 0;
+
+                const row = document.createElement('div');
+                row.className = isCurrent
+                    ? 'flex items-center gap-2 bg-sky-500/15 border border-sky-400/50 rounded-xl px-3 py-2 cursor-pointer transition'
+                    : 'flex items-center gap-2 bg-slate-800/55 hover:bg-slate-700/70 border border-slate-700/60 rounded-xl px-3 py-2 cursor-pointer transition';
+
+                row.innerHTML = `
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs font-semibold ${isCurrent ? 'text-sky-200' : 'text-slate-100'} truncate">${snap.name}</span>
+                            ${isCurrent ? '<span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-200 border border-sky-400/40 shrink-0">Activa</span>' : ''}
+                        </div>
+                        <div class="text-[10px] text-slate-400 flex items-center gap-2 mt-0.5">
+                            <span>${formatTimestamp(snap.timestamp)}</span>
+                            <span>·</span>
+                            <span>${nodeCount} cajas, ${edgeCount} flechas</span>
+                        </div>
+                    </div>
+                    <button class="snap-del text-slate-400 hover:text-rose-400 text-sm px-1.5 py-0.5 rounded transition shrink-0" title="Eliminar snapshot">×</button>
+                `;
+
+                row.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('snap-del')) return;
+                    restoreSnapshot(snap.id);
+                });
+                row.querySelector('.snap-del').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteSnapshot(snap.id);
+                });
+
+                listEl.appendChild(row);
+            });
+        }
+
+        function saveNewSnapshot(customName) {
+            const branchSnaps = versionsStore.snapshots.filter(s => s.branch === versionsStore.activeBranch);
+            const fallbackName = `v${branchSnaps.length + 1}`;
+            const name = (customName || '').trim() || fallbackName;
+            const newSnap = {
+                id: 'snap-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                name,
+                branch: versionsStore.activeBranch,
+                timestamp: Date.now(),
+                parentId: versionsStore.activeSnapshotId || null,
+                data: cloneData(diagramData)
+            };
+            versionsStore.snapshots.push(newSnap);
+            versionsStore.activeSnapshotId = newSnap.id;
+            enforceSnapshotLimit();
+            saveVersionsStore();
+            renderVersionsUI();
+            showToast(`Snapshot guardado: ${versionsStore.activeBranch} · ${name}`);
+        }
+
+        function updateActiveSnapshot(customName) {
+            const snap = versionsStore.snapshots.find(s => s.id === versionsStore.activeSnapshotId);
+            if (!snap) {
+                saveNewSnapshot(customName);
+                return;
+            }
+            snap.data = cloneData(diagramData);
+            snap.timestamp = Date.now();
+            if ((customName || '').trim()) snap.name = customName.trim();
+            saveVersionsStore();
+            renderVersionsUI();
+            showToast(`Snapshot actualizado: ${snap.name}`);
+        }
+
+        function restoreSnapshot(snapId) {
+            const snap = versionsStore.snapshots.find(s => s.id === snapId);
+            if (!snap) return;
+            pushHistory(); // Permite deshacer la restauración con Ctrl+Z
+            diagramData = cloneData(snap.data);
+            versionsStore.activeBranch = snap.branch;
+            versionsStore.activeSnapshotId = snap.id;
+            selectedNodeId = null;
+            selectedEdgeId = null;
+            saveVersionsStore();
+            renderVersionsUI();
+            rebuildAll();
+            fitAll();
+            showToast(`Restaurado: ${snap.branch} · ${snap.name}`);
+        }
+
+        function deleteSnapshot(snapId) {
+            if (versionsStore.snapshots.length <= 1) {
+                showToast('Debe existir al menos un snapshot');
+                return;
+            }
+            const idx = versionsStore.snapshots.findIndex(s => s.id === snapId);
+            if (idx === -1) return;
+            const removed = versionsStore.snapshots[idx];
+            versionsStore.snapshots.splice(idx, 1);
+            if (versionsStore.activeSnapshotId === snapId) {
+                const sameBranch = versionsStore.snapshots.filter(s => s.branch === versionsStore.activeBranch);
+                versionsStore.activeSnapshotId = sameBranch.length > 0
+                    ? sameBranch[sameBranch.length - 1].id
+                    : versionsStore.snapshots[versionsStore.snapshots.length - 1].id;
+            }
+            saveVersionsStore();
+            renderVersionsUI();
+            showToast(`Snapshot "${removed.name}" eliminado`);
+        }
+
+        function createBranch(rawName) {
+            const name = (rawName || '').trim().replace(/\s+/g, '-').toLowerCase();
+            if (!name) {
+                showToast('Escribe un nombre para la rama');
+                return;
+            }
+            if (versionsStore.branches.includes(name)) {
+                showToast(`La rama "${name}" ya existe`);
+                return;
+            }
+            versionsStore.branches.push(name);
+            versionsStore.activeBranch = name;
+            const snap = {
+                id: 'snap-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                name: 'v1 (inicio)',
+                branch: name,
+                timestamp: Date.now(),
+                parentId: versionsStore.activeSnapshotId || null,
+                data: cloneData(diagramData)
+            };
+            versionsStore.snapshots.push(snap);
+            versionsStore.activeSnapshotId = snap.id;
+            enforceSnapshotLimit();
+            saveVersionsStore();
+            renderVersionsUI();
+            showToast(`Rama creada: ${name}`);
+        }
+
+        function switchBranch(branch) {
+            if (branch === versionsStore.activeBranch) return;
+            versionsStore.activeBranch = branch;
+            const branchSnaps = versionsStore.snapshots
+                .filter(s => s.branch === branch)
+                .sort((a, b) => b.timestamp - a.timestamp);
+            if (branchSnaps.length > 0) {
+                restoreSnapshot(branchSnaps[0].id);
+            } else {
+                saveVersionsStore();
+                renderVersionsUI();
+            }
+        }
+
+        function deleteActiveBranch() {
+            const branch = versionsStore.activeBranch;
+            if (branch === 'main') {
+                showToast('La rama principal "main" está protegida');
+                return;
+            }
+            versionsStore.branches = versionsStore.branches.filter(b => b !== branch);
+            versionsStore.snapshots = versionsStore.snapshots.filter(s => s.branch !== branch);
+            versionsStore.activeBranch = 'main';
+            const mainSnaps = versionsStore.snapshots
+                .filter(s => s.branch === 'main')
+                .sort((a, b) => b.timestamp - a.timestamp);
+            if (mainSnaps.length > 0) {
+                versionsStore.activeSnapshotId = mainSnaps[0].id;
+            }
+            saveVersionsStore();
+            renderVersionsUI();
+            showToast(`Rama "${branch}" eliminada`);
+        }
+
+        // ============================================================
+        // 1C. PLANTILLAS / HISTORIAL DE TEXTO (CAJAS Y RELACIONES)
         // ============================================================
         function loadTemplates() {
             try {
@@ -513,7 +928,6 @@ Exportar
                 list.unshift(clean);
                 if (list.length > 60) list.pop();
             } else {
-                // mover al inicio y actualizar capitalización
                 list.splice(idx, 1);
                 list.unshift(clean);
             }
@@ -548,21 +962,23 @@ Exportar
                     if (activeTplTab === 'nodes') {
                         const n = diagramData.nodes.find(nd => nd.id === selectedNodeId);
                         if (n) {
+                            pushHistory();
                             n.name = text;
                             rebuildAll();
                             showToast(`Título aplicado: "${text}"`);
                         } else {
-                            navigator.clipboard?.writeText(text).catch(() => {});
+                            copyToClipboardFallback(text);
                             showToast('Selecciona una caja para aplicar (copiado)');
                         }
                     } else {
                         const ed = diagramData.edges.find(x => x.id === selectedEdgeId);
                         if (ed) {
+                            pushHistory();
                             ed.label = text;
                             rebuildAll();
                             showToast(`Relación aplicada: "${text}"`);
                         } else {
-                            navigator.clipboard?.writeText(text).catch(() => {});
+                            copyToClipboardFallback(text);
                             showToast('Selecciona una flecha para aplicar (copiado)');
                         }
                     }
@@ -577,6 +993,17 @@ Exportar
             });
         }
 
+        function copyToClipboardFallback(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } catch (e) { /* ignorar */ }
+            document.body.removeChild(ta);
+        }
+
         // Helper para obtener el número de relación (1-indexed) y su texto visible
         function getEdgeNumber(edgeId) {
             const idx = diagramData.edges.findIndex(e => e.id === edgeId);
@@ -587,16 +1014,51 @@ Exportar
             return clean ? `#${num} · ${clean}` : `#${num}`;
         }
 
-        // Agrupar aristas que salen de la MISMA caja y tienen el MISMO nombre (no vacío)
+        // Agrupar aristas que comparten el MISMO nombre (no vacío):
+        // - Fan-out (1 -> N): misma caja origen hacia varias cajas destino
+        // - Fan-in  (N -> 1): varias cajas origen hacia una misma caja destino
         function buildEdgeGroups(visibleEdges) {
-            const map = new Map();
+            const used = new Set();
+            const groups = [];
+
+            const bySource = new Map();
             visibleEdges.forEach(entry => {
                 const labelNorm = (entry.edge.label || '').trim().toLowerCase();
-                const key = labelNorm ? `${entry.edge.source}|${labelNorm}` : `__single__${entry.edge.id}`;
-                if (!map.has(key)) map.set(key, []);
-                map.get(key).push(entry);
+                if (!labelNorm) return;
+                const key = `${entry.edge.source}|${labelNorm}`;
+                if (!bySource.has(key)) bySource.set(key, []);
+                bySource.get(key).push(entry);
             });
-            return Array.from(map.values());
+            bySource.forEach(entries => {
+                if (entries.length > 1) {
+                    entries.forEach(e => used.add(e.edge.id));
+                    groups.push({ type: 'fanout', anchorId: entries[0].edge.source, entries });
+                }
+            });
+
+            const byTarget = new Map();
+            visibleEdges.forEach(entry => {
+                if (used.has(entry.edge.id)) return;
+                const labelNorm = (entry.edge.label || '').trim().toLowerCase();
+                if (!labelNorm) return;
+                const key = `${entry.edge.target}|${labelNorm}`;
+                if (!byTarget.has(key)) byTarget.set(key, []);
+                byTarget.get(key).push(entry);
+            });
+            byTarget.forEach(entries => {
+                if (entries.length > 1) {
+                    entries.forEach(e => used.add(e.edge.id));
+                    groups.push({ type: 'fanin', anchorId: entries[0].edge.target, entries });
+                }
+            });
+
+            visibleEdges.forEach(entry => {
+                if (!used.has(entry.edge.id)) {
+                    groups.push({ type: 'single', anchorId: entry.edge.source, entries: [entry] });
+                }
+            });
+
+            return groups;
         }
 
         // ============================================================
@@ -684,7 +1146,6 @@ Exportar
         function focusOnPortalChildren(parentNode) {
             const pChildren = getPortalChildren(parentNode.id);
             if (pChildren.length === 0) return false;
-            // Seleccionar la primera sub-caja externa o encuadrar el grupo
             selectedNodeId = pChildren[0].id;
             selectedEdgeId = null;
             if (currentMode === '2d') {
@@ -880,7 +1341,6 @@ Exportar
                 nodeObjects.set(node.id, { group, mesh, edgesLine, labelEl, data: node, currentSize: targetSize.clone(), targetSize: targetSize.clone() });
             });
 
-            // Preparar grupos de aristas visibles
             const visibleEdges = [];
             diagramData.edges.forEach((edge, index) => {
                 const s = diagramData.nodes.find(n => n.id === edge.source);
@@ -891,8 +1351,9 @@ Exportar
             });
 
             const groups = buildEdgeGroups(visibleEdges);
-            groups.forEach(group => {
-                if (group.length > 1) {
+            groups.forEach(groupObj => {
+                const { type, anchorId, entries: group } = groupObj;
+                if (type === 'fanout' || type === 'fanin') {
                     const first = group[0];
                     const anySelected = group.some(g => g.edge.id === selectedEdgeId);
                     const trunkColor = anySelected ? 0xfbbf24 : 0x38bdf8;
@@ -903,6 +1364,15 @@ Exportar
                     );
                     edgesGroup.add(trunkMesh);
                     edgesGroup.add(hubMesh);
+
+                    let trunkCone = null;
+                    if (type === 'fanin') {
+                        const tcGeo = new THREE.ConeGeometry(anySelected ? 0.2 : 0.15, anySelected ? 0.48 : 0.36, 12);
+                        tcGeo.rotateX(Math.PI / 2);
+                        trunkCone = new THREE.Mesh(tcGeo, new THREE.MeshBasicMaterial({ color: trunkColor }));
+                        trunkCone.userData = { type: 'edge', id: first.edge.id };
+                        edgesGroup.add(trunkCone);
+                    }
 
                     const nums = group.map(g => `#${g.num}`).join(', ');
                     const labelText = `${nums} · ${first.edge.label.trim()}`;
@@ -915,18 +1385,23 @@ Exportar
                         const isSel = edge.id === selectedEdgeId;
                         const col = isSel ? 0xfbbf24 : 0x94a3b8;
                         const lineMesh = makeCylinderMesh(col, isSel ? 0.06 : 0.038, { type: 'edge', id: edge.id });
-                        const coneGeo = new THREE.ConeGeometry(isSel ? 0.19 : 0.13, isSel ? 0.46 : 0.34, 12);
-                        coneGeo.rotateX(Math.PI / 2);
-                        const coneMesh = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: col }));
-                        coneMesh.userData = { type: 'edge', id: edge.id };
+                        let coneMesh = null;
+                        if (type === 'fanout') {
+                            const coneGeo = new THREE.ConeGeometry(isSel ? 0.19 : 0.13, isSel ? 0.46 : 0.34, 12);
+                            coneGeo.rotateX(Math.PI / 2);
+                            coneMesh = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: col }));
+                            coneMesh.userData = { type: 'edge', id: edge.id };
+                            edgesGroup.add(coneMesh);
+                        }
                         edgesGroup.add(lineMesh);
-                        edgesGroup.add(coneMesh);
                         return { edge, line: lineMesh, cone: coneMesh };
                     });
 
                     groupedEdgeVisuals3D.push({
-                        sourceId: first.edge.source,
+                        type,
+                        anchorId,
                         trunk: trunkMesh,
+                        trunkCone,
                         hub: hubMesh,
                         labelEl,
                         branches
@@ -1038,7 +1513,6 @@ Exportar
             nodes2dLayer.innerHTML = '';
             svgEdgesLayer.innerHTML = '';
 
-            // Ordenar por profundidad para que los contenedores queden detrás de sus hijos
             const visibleNodes = diagramData.nodes
                 .filter(n => isAncestorExpanded(n))
                 .sort((a, b) => getDepth(a) - getDepth(b));
@@ -1083,24 +1557,22 @@ Exportar
                 `;
                 el.appendChild(header);
 
-                // Botón + directo para añadir sub-caja
                 header.querySelector('.btn-2d-add').addEventListener('pointerdown', (e) => {
                     e.stopPropagation();
                     addChildToNode(node.id);
                 });
-                // Botón expandir / contraer (o ir a sub-cajas externas si tiene)
                 header.querySelector('.btn-2d-toggle').addEventListener('pointerdown', (e) => {
                     e.stopPropagation();
                     if (getPortalChildren(node.id).length > 0) {
                         focusOnPortalChildren(node);
                         return;
                     }
+                    pushHistory();
                     node.expanded = !node.expanded;
                     selectedNodeId = node.id;
                     rebuildAll();
                 });
 
-                // Selección / Conexión / Arrastre 2D
                 el.addEventListener('pointerdown', (e) => {
                     e.stopPropagation();
                     if (connectMode) {
@@ -1110,6 +1582,7 @@ Exportar
                     selectedNodeId = node.id;
                     selectedEdgeId = null;
                     draggingNode2D = node;
+                    pendingDragSnapshot = cloneData(diagramData);
                     dragNode2DStart = { x: e.clientX, y: e.clientY, origX: node.pos.x, origZ: node.pos.z };
                     updateInspector();
                     document.querySelectorAll('.node-2d').forEach(n => n.classList.remove('selected'));
@@ -1122,6 +1595,7 @@ Exportar
                         focusOnPortalChildren(node);
                         return;
                     }
+                    pushHistory();
                     node.expanded = !node.expanded;
                     selectedNodeId = node.id;
                     rebuildAll();
@@ -1130,7 +1604,6 @@ Exportar
                 nodes2dLayer.appendChild(el);
             });
 
-            // Preparar aristas visibles y agrupar las que comparten origen y nombre
             const visibleEdges = [];
             diagramData.edges.forEach((edge, index) => {
                 const s = diagramData.nodes.find(n => n.id === edge.source);
@@ -1141,38 +1614,46 @@ Exportar
             });
 
             const groups = buildEdgeGroups(visibleEdges);
-            groups.forEach(group => {
-                if (group.length > 1) {
+            groups.forEach(groupObj => {
+                const { type, anchorId, entries: group } = groupObj;
+                if (type === 'fanout' || type === 'fanin') {
                     const first = group[0];
-                    const s = diagramData.nodes.find(n => n.id === first.edge.source);
-                    const sp = getWorldPosition(s);
-                    const sx = sp.x * PX_PER_UNIT + 5000;
-                    const sy = sp.z * PX_PER_UNIT + 5000;
+                    const anchorNode = diagramData.nodes.find(n => n.id === anchorId);
+                    const ap = getWorldPosition(anchorNode);
+                    const ax = ap.x * PX_PER_UNIT + 5000;
+                    const ay = ap.z * PX_PER_UNIT + 5000;
 
-                    // Promedio de destinos para calcular el punto de ramificación
                     let avgX = 0, avgY = 0;
-                    const targets = group.map(({ edge, num }) => {
-                        const t = diagramData.nodes.find(n => n.id === edge.target);
-                        const tp = getWorldPosition(t);
-                        const tx = tp.x * PX_PER_UNIT + 5000;
-                        const ty = tp.z * PX_PER_UNIT + 5000;
-                        avgX += tx;
-                        avgY += ty;
-                        return { edge, num, tx, ty };
+                    const others = group.map(({ edge, num }) => {
+                        const oId = type === 'fanin' ? edge.source : edge.target;
+                        const o = diagramData.nodes.find(n => n.id === oId);
+                        const op = getWorldPosition(o);
+                        const ox = op.x * PX_PER_UNIT + 5000;
+                        const oy = op.z * PX_PER_UNIT + 5000;
+                        avgX += ox;
+                        avgY += oy;
+                        return { edge, num, ox, oy };
                     });
-                    avgX /= targets.length;
-                    avgY /= targets.length;
+                    avgX /= others.length;
+                    avgY /= others.length;
 
-                    const hx = sx + (avgX - sx) * 0.45;
-                    const hy = sy + (avgY - sy) * 0.45;
+                    const hx = ax + (avgX - ax) * 0.45;
+                    const hy = ay + (avgY - ay) * 0.45;
                     const anySelected = group.some(g => g.edge.id === selectedEdgeId);
 
-                    // Tronco único
                     const trunk = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-                    trunk.setAttribute('x1', sx);
-                    trunk.setAttribute('y1', sy);
-                    trunk.setAttribute('x2', hx);
-                    trunk.setAttribute('y2', hy);
+                    if (type === 'fanin') {
+                        trunk.setAttribute('x1', hx);
+                        trunk.setAttribute('y1', hy);
+                        trunk.setAttribute('x2', ax);
+                        trunk.setAttribute('y2', ay);
+                        trunk.setAttribute('marker-end', anySelected ? 'url(#arrow-selected)' : 'url(#arrow-default)');
+                    } else {
+                        trunk.setAttribute('x1', ax);
+                        trunk.setAttribute('y1', ay);
+                        trunk.setAttribute('x2', hx);
+                        trunk.setAttribute('y2', hy);
+                    }
                     trunk.setAttribute('stroke', anySelected ? '#fbbf24' : '#38bdf8');
                     trunk.setAttribute('stroke-width', anySelected ? '3.5' : '2.5');
                     trunk.style.pointerEvents = 'stroke';
@@ -1185,7 +1666,6 @@ Exportar
                     });
                     svgEdgesLayer.appendChild(trunk);
 
-                    // Nodo divisor (punto de unión)
                     const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
                     dot.setAttribute('cx', hx);
                     dot.setAttribute('cy', hy);
@@ -1193,17 +1673,23 @@ Exportar
                     dot.setAttribute('fill', anySelected ? '#fbbf24' : '#38bdf8');
                     svgEdgesLayer.appendChild(dot);
 
-                    // Ramas hacia cada caja destino
-                    targets.forEach(({ edge, tx, ty }) => {
+                    others.forEach(({ edge, ox, oy }) => {
                         const isSelected = selectedEdgeId === edge.id;
                         const branch = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-                        branch.setAttribute('x1', hx);
-                        branch.setAttribute('y1', hy);
-                        branch.setAttribute('x2', tx);
-                        branch.setAttribute('y2', ty);
+                        if (type === 'fanin') {
+                            branch.setAttribute('x1', ox);
+                            branch.setAttribute('y1', oy);
+                            branch.setAttribute('x2', hx);
+                            branch.setAttribute('y2', hy);
+                        } else {
+                            branch.setAttribute('x1', hx);
+                            branch.setAttribute('y1', hy);
+                            branch.setAttribute('x2', ox);
+                            branch.setAttribute('y2', oy);
+                            branch.setAttribute('marker-end', isSelected ? 'url(#arrow-selected)' : 'url(#arrow-default)');
+                        }
                         branch.setAttribute('stroke', isSelected ? '#fbbf24' : '#94a3b8');
                         branch.setAttribute('stroke-width', isSelected ? '3' : '2');
-                        branch.setAttribute('marker-end', isSelected ? 'url(#arrow-selected)' : 'url(#arrow-default)');
                         branch.style.pointerEvents = 'stroke';
                         branch.style.cursor = 'pointer';
                         branch.addEventListener('click', (e) => {
@@ -1215,9 +1701,8 @@ Exportar
                         svgEdgesLayer.appendChild(branch);
                     });
 
-                    // UN SOLO texto compartido para todas las flechas del grupo
                     const nums = group.map(g => `#${g.num}`).join(', ');
-                    drawSvgTextLabel((sx + hx) / 2, (sy + hy) / 2 - 12, `${nums} · ${first.edge.label.trim()}`, anySelected, () => {
+                    drawSvgTextLabel((ax + hx) / 2, (ay + hy) / 2 - 12, `${nums} · ${first.edge.label.trim()}`, anySelected, () => {
                         selectedEdgeId = first.edge.id;
                         selectedNodeId = null;
                         rebuildAll();
@@ -1288,6 +1773,11 @@ Exportar
 
         window.addEventListener('pointerup', () => {
             if (draggingNode2D) {
+                const moved = draggingNode2D.pos.x !== dragNode2DStart.origX || draggingNode2D.pos.z !== dragNode2DStart.origZ;
+                if (moved && pendingDragSnapshot) {
+                    pushHistory(pendingDragSnapshot);
+                }
+                pendingDragSnapshot = null;
                 draggingNode2D = null;
                 saveData();
                 rebuildScene3D();
@@ -1401,10 +1891,10 @@ Exportar
         function addChildToNode(parentId) {
             const parent = diagramData.nodes.find(n => n.id === parentId);
             if (!parent) return;
-            const isNested = !!parent.parentId; // Solo la 3.ª caja (hija de una 2.ª caja) sale fuera de la caja principal; a partir de ahí puede tener sub-cajas adentro
+            pushHistory();
+            const isNested = !!parent.parentId;
 
             if (isNested) {
-                // 3ra caja (o más): se crea EN EL MISMO ESPACIO pero FUERA de la caja principal
                 const existing = getPortalChildren(parent.id);
                 const count = existing.length;
                 const parentWorld = getWorldPosition(parent);
@@ -1441,7 +1931,6 @@ Exportar
                 return;
             }
 
-            // 2da caja: se crea normalmente dentro de la caja principal
             parent.expanded = true;
             const count = getChildren(parent.id).length;
             const id = 'node-' + Date.now();
@@ -1464,6 +1953,7 @@ Exportar
                 const src = diagramData.nodes.find(n => n.id === clickedId);
                 document.getElementById('connect-hint').textContent = `Origen: "${src.name}". Elige el destino.`;
             } else if (connectSourceId !== clickedId) {
+                pushHistory();
                 const newEdge = { id: 'edge-' + Date.now(), source: connectSourceId, target: clickedId, label: 'Conecta' };
                 diagramData.edges.push(newEdge);
                 recordTemplate('edges', newEdge.label);
@@ -1498,15 +1988,15 @@ Exportar
             const b3 = document.getElementById('mode-3d-btn');
             const b2 = document.getElementById('mode-2d-btn');
             if (mode === '2d') {
-                b2.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-sky-600 text-white shadow-sm';
-                b3.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white';
+                b2.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-sky-600 text-white shadow-sm';
+                b3.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white';
                 view2dContainer.classList.remove('hidden');
                 labelsContainer.style.display = 'none';
                 render2D();
                 fitAll2D();
             } else {
-                b3.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-sky-600 text-white shadow-sm';
-                b2.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white';
+                b3.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-sky-600 text-white shadow-sm';
+                b2.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white';
                 view2dContainer.classList.add('hidden');
                 labelsContainer.style.display = 'block';
                 rebuildScene3D();
@@ -1520,6 +2010,46 @@ Exportar
             clearTimeout(window.__toastTimer);
             window.__toastTimer = setTimeout(() => { t.style.opacity = '0'; }, 2200);
         }
+
+        // Conectar botones de Undo / Redo
+        document.getElementById('undo-btn').addEventListener('click', undo);
+        document.getElementById('redo-btn').addEventListener('click', redo);
+
+        // Conectar Gestor de Versiones (Git-lite)
+        const versionsModal = document.getElementById('versions-modal');
+        document.getElementById('toggle-versions-btn').addEventListener('click', () => {
+            renderVersionsUI();
+            versionsModal.classList.remove('hidden');
+        });
+        document.getElementById('close-versions-btn').addEventListener('click', () => {
+            versionsModal.classList.add('hidden');
+        });
+        versionsModal.addEventListener('click', (e) => {
+            if (e.target === versionsModal) versionsModal.classList.add('hidden');
+        });
+        document.getElementById('create-branch-btn').addEventListener('click', () => {
+            const inp = document.getElementById('new-branch-input');
+            createBranch(inp.value);
+            inp.value = '';
+        });
+        document.getElementById('new-branch-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                createBranch(e.target.value);
+                e.target.value = '';
+            }
+        });
+        document.getElementById('delete-branch-btn').addEventListener('click', deleteActiveBranch);
+        document.getElementById('save-new-snapshot-btn').addEventListener('click', () => {
+            const inp = document.getElementById('snapshot-name-input');
+            saveNewSnapshot(inp.value);
+            inp.value = '';
+        });
+        document.getElementById('update-snapshot-btn').addEventListener('click', () => {
+            const inp = document.getElementById('snapshot-name-input');
+            updateActiveSnapshot(inp.value);
+            inp.value = '';
+        });
+        document.getElementById('modal-export-full-btn').addEventListener('click', exportDiagramJSON);
 
         // Conectar botones de la UI - Panel de Plantillas
         const templatesPanel = document.getElementById('templates-panel');
@@ -1572,6 +2102,7 @@ Exportar
         document.getElementById('edges-search-input').addEventListener('input', renderEdgesList);
 
         document.getElementById('add-root-btn').addEventListener('click', () => {
+            pushHistory();
             const id = 'node-' + Date.now();
             const n = { id, name: 'Nueva Caja', parentId: null, pos: { x: +(Math.random() * 6 - 3).toFixed(1), y: 1.5, z: +(Math.random() * 4 - 2).toFixed(1) }, color: '#38bdf8', expanded: false };
             diagramData.nodes.push(n);
@@ -1590,11 +2121,16 @@ Exportar
                 focusOnPortalChildren(n);
                 return;
             }
+            pushHistory();
             n.expanded = !n.expanded;
             rebuildAll();
             focusCameraOnNode(n);
         });
+
         const nodeNameInput = document.getElementById('node-name-input');
+        nodeNameInput.addEventListener('focus', () => {
+            pendingInputSnapshotNode = cloneData(diagramData);
+        });
         nodeNameInput.addEventListener('input', (e) => {
             const n = diagramData.nodes.find(nd => nd.id === selectedNodeId);
             if (!n) return;
@@ -1606,17 +2142,31 @@ Exportar
         nodeNameInput.addEventListener('blur', (e) => {
             clearTimeout(tplDebounceNode);
             recordTemplate('nodes', e.target.value);
+            if (pendingInputSnapshotNode) {
+                pushHistory(pendingInputSnapshotNode);
+                pendingInputSnapshotNode = null;
+            }
         });
 
-        const applyColor = (c) => {
+        const applyColor = (c, saveHist = false) => {
             const n = diagramData.nodes.find(nd => nd.id === selectedNodeId);
             if (!n) return;
+            if (saveHist && n.color !== c) pushHistory();
             n.color = c;
             document.getElementById('node-color-input').value = c;
             rebuildAll();
         };
-        document.getElementById('node-color-input').addEventListener('input', (e) => applyColor(e.target.value));
-        document.querySelectorAll('.color-swatch').forEach(b => b.addEventListener('click', () => applyColor(b.dataset.color)));
+        document.getElementById('node-color-input').addEventListener('focus', () => {
+            pendingInputSnapshotNode = cloneData(diagramData);
+        });
+        document.getElementById('node-color-input').addEventListener('input', (e) => applyColor(e.target.value, false));
+        document.getElementById('node-color-input').addEventListener('blur', () => {
+            if (pendingInputSnapshotNode) {
+                pushHistory(pendingInputSnapshotNode);
+                pendingInputSnapshotNode = null;
+            }
+        });
+        document.querySelectorAll('.color-swatch').forEach(b => b.addEventListener('click', () => applyColor(b.dataset.color, true)));
 
         function deleteRecursive(id) {
             getAllLogicalChildren(id).forEach(c => deleteRecursive(c.id));
@@ -1625,6 +2175,7 @@ Exportar
         }
         document.getElementById('delete-node-btn').addEventListener('click', () => {
             if (!selectedNodeId) return;
+            pushHistory();
             deleteRecursive(selectedNodeId);
             selectedNodeId = null;
             rebuildAll();
@@ -1632,6 +2183,9 @@ Exportar
         });
 
         const edgeLabelInput = document.getElementById('edge-label-input');
+        edgeLabelInput.addEventListener('focus', () => {
+            pendingInputSnapshotEdge = cloneData(diagramData);
+        });
         edgeLabelInput.addEventListener('input', (e) => {
             const ed = diagramData.edges.find(x => x.id === selectedEdgeId);
             if (!ed) return;
@@ -1643,9 +2197,15 @@ Exportar
         edgeLabelInput.addEventListener('blur', (e) => {
             clearTimeout(tplDebounceEdge);
             recordTemplate('edges', e.target.value);
+            if (pendingInputSnapshotEdge) {
+                pushHistory(pendingInputSnapshotEdge);
+                pendingInputSnapshotEdge = null;
+            }
         });
 
         document.getElementById('delete-edge-btn').addEventListener('click', () => {
+            if (!selectedEdgeId) return;
+            pushHistory();
             diagramData.edges = diagramData.edges.filter(e => e.id !== selectedEdgeId);
             selectedEdgeId = null;
             rebuildAll();
@@ -1659,16 +2219,22 @@ Exportar
         });
 
         // Exportar / Importar / Resetear ejemplo
-        document.getElementById('export-json-btn').addEventListener('click', () => {
-            const blob = new Blob([JSON.stringify(diagramData, null, 2)], { type: 'application/json' });
+        function exportDiagramJSON() {
+            const includeVersions = document.getElementById('export-include-versions-chk')?.checked ?? true;
+            const payload = includeVersions
+                ? { ...diagramData, versions: versionsStore }
+                : diagramData;
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'diagrama-3d-2d.json';
+            a.download = includeVersions ? 'diagrama-3d-2d-con-versiones.json' : 'diagrama-3d-2d.json';
             a.click();
             URL.revokeObjectURL(url);
-            showToast('Exportado como diagrama-3d-2d.json');
-        });
+            showToast(includeVersions ? 'Exportado con versiones y ramas' : 'Exportado diagrama-3d-2d.json');
+        }
+
+        document.getElementById('export-json-btn').addEventListener('click', exportDiagramJSON);
         document.getElementById('import-json-btn').addEventListener('click', () => document.getElementById('import-file-input').click());
         document.getElementById('import-file-input').addEventListener('change', (e) => {
             const file = e.target.files[0];
@@ -1678,7 +2244,16 @@ Exportar
                 try {
                     const p = JSON.parse(ev.target.result);
                     if (Array.isArray(p.nodes) && Array.isArray(p.edges)) {
-                        diagramData = p;
+                        pushHistory();
+                        diagramData = { nodes: p.nodes, edges: p.edges };
+                        if (p.versions && Array.isArray(p.versions.branches) && Array.isArray(p.versions.snapshots)) {
+                            versionsStore = p.versions;
+                            saveVersionsStore();
+                            renderVersionsUI();
+                            showToast('Diagrama y versiones importados');
+                        } else {
+                            showToast('Diagrama JSON importado');
+                        }
                         selectedNodeId = null;
                         selectedEdgeId = null;
                         rebuildAll();
@@ -1690,24 +2265,44 @@ Exportar
             e.target.value = '';
         });
         document.getElementById('reset-demo-btn').addEventListener('click', () => {
-            diagramData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            pushHistory();
+            diagramData = cloneData(DEFAULT_DATA);
             selectedNodeId = null;
             selectedEdgeId = null;
             rebuildAll();
             fitAll();
+            showToast('Ejemplo inicial restaurado');
         });
 
-        // Atajos de teclado (R / Espacio = Ver Todo, F = Enfocar)
+        // Atajos de teclado (Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z, R / Espacio = Ver Todo, F = Enfocar, Esc)
         window.addEventListener('keydown', (e) => {
             if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+            const isMod = e.ctrlKey || e.metaKey;
+            if (isMod && e.key.toLowerCase() === 'z') {
+                e.preventDefault();
+                if (e.shiftKey) redo();
+                else undo();
+                return;
+            }
+            if (isMod && e.key.toLowerCase() === 'y') {
+                e.preventDefault();
+                redo();
+                return;
+            }
+
             if (e.key === 'r' || e.key === 'R' || e.code === 'Space') {
                 e.preventDefault();
                 fitAll();
             } else if ((e.key === 'f' || e.key === 'F') && selectedNodeId) {
                 const node = diagramData.nodes.find(n => n.id === selectedNodeId);
                 if (node) focusCameraOnNode(node);
-            } else if (e.key === 'Escape' && connectMode) {
-                toggleConnectMode(false);
+            } else if (e.key === 'Escape') {
+                if (!versionsModal.classList.contains('hidden')) {
+                    versionsModal.classList.add('hidden');
+                } else if (connectMode) {
+                    toggleConnectMode(false);
+                }
             }
         });
 
@@ -1727,7 +2322,8 @@ Exportar
             edgeObjects.forEach(o => { if (o.group.visible) targets.push(o.line, o.cone); });
             groupedEdgeVisuals3D.forEach(g => {
                 targets.push(g.trunk);
-                g.branches.forEach(b => targets.push(b.line, b.cone));
+                if (g.trunkCone) targets.push(g.trunkCone);
+                g.branches.forEach(b => { targets.push(b.line); if (b.cone) targets.push(b.cone); });
             });
             const hits = raycaster.intersectObjects(targets, false);
             if (!hits.length) return null;
@@ -1748,6 +2344,7 @@ Exportar
                 const obj = nodeObjects.get(id);
                 isDraggingNode3D = true;
                 draggedNodeId3D = id;
+                pendingDragSnapshot = cloneData(diagramData);
                 controls.enabled = false;
                 dragPlane.set(new THREE.Vector3(0, 1, 0), -obj.group.position.y);
                 const pt = new THREE.Vector3();
@@ -1779,6 +2376,10 @@ Exportar
         renderer.domElement.addEventListener('pointerup', (e) => {
             const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
             if (isDraggingNode3D) {
+                if (dist >= 5 && pendingDragSnapshot) {
+                    pushHistory(pendingDragSnapshot);
+                }
+                pendingDragSnapshot = null;
                 isDraggingNode3D = false;
                 draggedNodeId3D = null;
                 controls.enabled = true;
@@ -1817,6 +2418,7 @@ Exportar
                     focusOnPortalChildren(node);
                     return;
                 }
+                pushHistory();
                 selectedNodeId = node.id;
                 node.expanded = !node.expanded;
                 rebuildAll();
@@ -1835,7 +2437,6 @@ Exportar
         }
 
         function updateEdges3D() {
-            // 1. Aristas simples
             edgeObjects.forEach(obj => {
                 const s = diagramData.nodes.find(n => n.id === obj.data.source);
                 const t = diagramData.nodes.find(n => n.id === obj.data.target);
@@ -1876,39 +2477,62 @@ Exportar
                 }
             });
 
-            // 2. Aristas agrupadas (un tronco + etiqueta única -> ramas hacia destinos)
             groupedEdgeVisuals3D.forEach(g => {
-                const sObj = nodeObjects.get(g.sourceId);
-                if (!sObj || !sObj.group.visible) return;
-                const pStart = sObj.group.position.clone();
+                const anchorObj = nodeObjects.get(g.anchorId);
+                if (!anchorObj || !anchorObj.group.visible) return;
+                const pAnchor = anchorObj.group.position.clone();
 
                 const avg = new THREE.Vector3();
                 let count = 0;
                 g.branches.forEach(b => {
-                    const tObj = nodeObjects.get(b.edge.target);
-                    if (tObj && tObj.group.visible) {
-                        avg.add(tObj.group.position);
+                    const otherId = g.type === 'fanin' ? b.edge.source : b.edge.target;
+                    const oObj = nodeObjects.get(otherId);
+                    if (oObj && oObj.group.visible) {
+                        avg.add(oObj.group.position);
                         count++;
                     }
                 });
                 if (count === 0) return;
                 avg.divideScalar(count);
 
-                const hubPos = pStart.clone().lerp(avg, 0.45);
-                const trunkDir = hubPos.clone().sub(pStart);
-                const trunkLen = trunkDir.length();
-                if (trunkLen > 0.1) {
-                    g.trunk.visible = true;
-                    g.trunk.position.copy(pStart);
-                    g.trunk.lookAt(hubPos);
-                    g.trunk.scale.set(1, 1, trunkLen);
-                } else {
-                    g.trunk.visible = false;
-                }
+                const hubPos = pAnchor.clone().lerp(avg, 0.45);
                 g.hub.position.copy(hubPos);
 
+                if (g.type === 'fanin') {
+                    const dir = pAnchor.clone().sub(hubPos);
+                    const dist = dir.length();
+                    if (dist > 0.2) {
+                        dir.normalize();
+                        const endOff = Math.min(anchorObj.currentSize.x * 0.35 + 0.2, dist * 0.35);
+                        const aEnd = pAnchor.clone().addScaledVector(dir, -endOff);
+                        const len = hubPos.distanceTo(aEnd);
+                        g.trunk.visible = true;
+                        g.trunk.position.copy(hubPos);
+                        g.trunk.lookAt(aEnd);
+                        g.trunk.scale.set(1, 1, Math.max(0.05, len - 0.16));
+                        if (g.trunkCone) {
+                            g.trunkCone.visible = true;
+                            g.trunkCone.position.copy(aEnd);
+                            g.trunkCone.lookAt(pAnchor);
+                        }
+                    } else {
+                        g.trunk.visible = false;
+                        if (g.trunkCone) g.trunkCone.visible = false;
+                    }
+                } else {
+                    const trunkLen = hubPos.distanceTo(pAnchor);
+                    if (trunkLen > 0.1) {
+                        g.trunk.visible = true;
+                        g.trunk.position.copy(pAnchor);
+                        g.trunk.lookAt(hubPos);
+                        g.trunk.scale.set(1, 1, trunkLen);
+                    } else {
+                        g.trunk.visible = false;
+                    }
+                }
+
                 if (currentMode === '3d') {
-                    const mid = pStart.clone().lerp(hubPos, 0.55);
+                    const mid = pAnchor.clone().lerp(hubPos, 0.55);
                     mid.y += 0.3;
                     const sc = projectToScreen(mid);
                     g.labelEl.style.display = sc.visible ? 'block' : 'none';
@@ -1919,31 +2543,43 @@ Exportar
                 }
 
                 g.branches.forEach(b => {
-                    const tObj = nodeObjects.get(b.edge.target);
-                    if (!tObj || !tObj.group.visible) {
+                    const otherId = g.type === 'fanin' ? b.edge.source : b.edge.target;
+                    const oObj = nodeObjects.get(otherId);
+                    if (!oObj || !oObj.group.visible) {
                         b.line.visible = false;
-                        b.cone.visible = false;
+                        if (b.cone) b.cone.visible = false;
                         return;
                     }
-                    const pEnd = tObj.group.position.clone();
-                    const dir = pEnd.clone().sub(hubPos);
-                    const dist = dir.length();
-                    if (dist < 0.2) {
-                        b.line.visible = false;
-                        b.cone.visible = false;
-                        return;
+                    const pOther = oObj.group.position.clone();
+                    if (g.type === 'fanin') {
+                        const len = pOther.distanceTo(hubPos);
+                        if (len < 0.1) { b.line.visible = false; return; }
+                        b.line.visible = true;
+                        b.line.position.copy(pOther);
+                        b.line.lookAt(hubPos);
+                        b.line.scale.set(1, 1, len);
+                    } else {
+                        const dir = pOther.clone().sub(hubPos);
+                        const dist = dir.length();
+                        if (dist < 0.2) {
+                            b.line.visible = false;
+                            if (b.cone) b.cone.visible = false;
+                            return;
+                        }
+                        dir.normalize();
+                        const endOff = Math.min(oObj.currentSize.x * 0.35 + 0.2, dist * 0.35);
+                        const aEnd = pOther.clone().addScaledVector(dir, -endOff);
+                        const len = hubPos.distanceTo(aEnd);
+                        b.line.visible = true;
+                        if (b.cone) b.cone.visible = true;
+                        b.line.position.copy(hubPos);
+                        b.line.lookAt(aEnd);
+                        b.line.scale.set(1, 1, Math.max(0.05, len - 0.16));
+                        if (b.cone) {
+                            b.cone.position.copy(aEnd);
+                            b.cone.lookAt(pOther);
+                        }
                     }
-                    dir.normalize();
-                    const endOff = Math.min(tObj.currentSize.x * 0.35 + 0.2, dist * 0.35);
-                    const aEnd = pEnd.clone().addScaledVector(dir, -endOff);
-                    const len = hubPos.distanceTo(aEnd);
-                    b.line.visible = true;
-                    b.cone.visible = true;
-                    b.line.position.copy(hubPos);
-                    b.line.lookAt(aEnd);
-                    b.line.scale.set(1, 1, Math.max(0.05, len - 0.16));
-                    b.cone.position.copy(aEnd);
-                    b.cone.lookAt(pEnd);
                 });
             });
         }
@@ -1997,7 +2633,10 @@ Exportar
         }
 
         // Inicialización
+        saveVersionsStore();
+        updateUndoRedoButtons();
         renderTemplatesList();
+        renderVersionsUI();
         rebuildAll();
         window.onload = function () {
             animate();
