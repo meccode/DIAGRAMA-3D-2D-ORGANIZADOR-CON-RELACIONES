@@ -5,7 +5,7 @@
 Marco Paucar
 
 
-Diagrama-3D-2D-v6
+Diagrama-3D-2D-v7
 
 Exportar
 
@@ -14,7 +14,7 @@ Exportar
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Diagrama 3D / 2D Interactivo - v6</title>
+    <title>Diagrama 3D / 2D Interactivo - v7</title>
     <!-- Tailwind CSS para una interfaz moderna y responsiva -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Fuente Inter -->
@@ -173,6 +173,25 @@ Exportar
         .node-2d-action:hover {
             background: rgba(56, 189, 248, 0.85);
             color: #0f172a;
+        }
+
+        @keyframes portalPulse2D {
+            0%, 100% {
+                box-shadow: 0 0 0 3px #fbbf24, 0 0 22px rgba(251, 191, 36, 0.85), 0 0 42px rgba(56, 189, 248, 0.45);
+            }
+            50% {
+                box-shadow: 0 0 0 4px #fde68a, 0 0 34px rgba(251, 191, 36, 1), 0 0 58px rgba(251, 191, 36, 0.65);
+            }
+        }
+        .node-2d.portal-origin {
+            animation: portalPulse2D 1.6s ease-in-out infinite;
+            border-color: #fde68a !important;
+        }
+        .node-label.portal-origin {
+            border-color: #fbbf24;
+            color: #fef08a;
+            background: rgba(120, 53, 15, 0.92);
+            box-shadow: 0 0 18px rgba(251, 191, 36, 0.95);
         }
 
         /* Scrollbar sutil */
@@ -406,7 +425,7 @@ Exportar
 
     <script>
     (() => {
-        const STORAGE_KEY = 'diagrama_3d_2d_v6';
+        const STORAGE_KEY = 'diagrama_3d_2d_v7';
         const TEMPLATES_KEY = 'diagrama_3d_2d_templates_v1';
 
         // ============================================================
@@ -639,6 +658,25 @@ Exportar
         // ============================================================
         // 3. HELPERS DE JERARQUÍA Y TAMAÑO
         // ============================================================
+        function getGlowingPortalOriginIds() {
+            const ids = new Set();
+            if (!selectedNodeId) return ids;
+            let cur = diagramData.nodes.find(n => n.id === selectedNodeId);
+            const guard = new Set();
+            while (cur && !guard.has(cur.id)) {
+                guard.add(cur.id);
+                if (cur.portalParentId) {
+                    ids.add(cur.portalParentId);
+                    cur = diagramData.nodes.find(n => n.id === cur.portalParentId);
+                } else if (cur.parentId) {
+                    cur = diagramData.nodes.find(n => n.id === cur.parentId);
+                } else {
+                    break;
+                }
+            }
+            return ids;
+        }
+
         const getChildren = (id) => diagramData.nodes.filter(n => n.parentId === id);
         const getPortalChildren = (id) => diagramData.nodes.filter(n => n.portalParentId === id);
         const getAllLogicalChildren = (id) => diagramData.nodes.filter(n => n.parentId === id || n.portalParentId === id);
@@ -801,10 +839,14 @@ Exportar
                 const color = new THREE.Color(node.color);
                 const isContainer = node.expanded;
 
+                const glowOrigins = getGlowingPortalOriginIds();
+                const isPortalOrigin = glowOrigins.has(node.id);
                 const mat = new THREE.MeshPhysicalMaterial({
                     color,
+                    emissive: isPortalOrigin ? new THREE.Color(0xf59e0b) : new THREE.Color(0x000000),
+                    emissiveIntensity: isPortalOrigin ? 0.75 : 0,
                     transparent: true,
-                    opacity: isContainer ? 0.11 : 0.88,
+                    opacity: isContainer ? (isPortalOrigin ? 0.24 : 0.11) : 0.88,
                     roughness: isContainer ? 0.1 : 0.35,
                     metalness: isContainer ? 0.05 : 0.15,
                     depthWrite: !isContainer
@@ -816,7 +858,7 @@ Exportar
 
                 const edgesGeo = new THREE.EdgesGeometry(geo);
                 const edgesMat = new THREE.LineBasicMaterial({
-                    color: selectedNodeId === node.id ? 0xffffff : color.clone().offsetHSL(0, 0, 0.15),
+                    color: selectedNodeId === node.id ? 0xffffff : (isPortalOrigin ? 0xfbbf24 : color.clone().offsetHSL(0, 0, 0.15)),
                     transparent: true,
                     opacity: selectedNodeId === node.id ? 1 : (isContainer ? 0.78 : 0.5)
                 });
@@ -829,7 +871,7 @@ Exportar
                 nodesGroup.add(group);
 
                 const labelEl = document.createElement('div');
-                labelEl.className = 'node-label' + (isContainer ? ' container-label' : '') + (selectedNodeId === node.id ? ' selected' : '');
+                labelEl.className = 'node-label' + (isContainer ? ' container-label' : '') + (selectedNodeId === node.id ? ' selected' : '') + (isPortalOrigin ? ' portal-origin' : '');
                 const childCount = getAllLogicalChildren(node.id).length;
                 labelEl.textContent = node.name + (childCount > 0 && !node.expanded ? ` (${childCount})` : '');
                 labelEl.style.display = visible && currentMode === '3d' ? 'block' : 'none';
@@ -1010,7 +1052,8 @@ Exportar
                 const top = wp.z * PX_PER_UNIT - h / 2;
 
                 const el = document.createElement('div');
-                el.className = 'node-2d' + (selectedNodeId === node.id ? ' selected' : '');
+                const isPortalOrigin2D = getGlowingPortalOriginIds().has(node.id);
+                el.className = 'node-2d' + (selectedNodeId === node.id ? ' selected' : '') + (isPortalOrigin2D ? ' portal-origin' : '');
                 el.style.left = `${left}px`;
                 el.style.top = `${top}px`;
                 el.style.minWidth = `${w}px`;
@@ -1924,7 +1967,17 @@ Exportar
                 }
                 controls.update();
 
+                const glowOriginsAnim = getGlowingPortalOriginIds();
+                const pulse = 0.55 + 0.45 * Math.sin(performance.now() * 0.005);
                 nodeObjects.forEach(obj => {
+                    if (obj.mesh && obj.mesh.material) {
+                        if (glowOriginsAnim.has(obj.data.id)) {
+                            obj.mesh.material.emissive.setHex(0xf59e0b);
+                            obj.mesh.material.emissiveIntensity = pulse;
+                        } else if (obj.mesh.material.emissiveIntensity > 0) {
+                            obj.mesh.material.emissiveIntensity = 0;
+                        }
+                    }
                     obj.group.position.lerp(getWorldPosition(obj.data), 0.18);
                     obj.currentSize.lerp(obj.targetSize, 0.16);
                     obj.mesh.scale.copy(obj.currentSize);
