@@ -524,11 +524,40 @@
                 { id: 'e2', source: 'be-laravel', target: 'db-mysql', label: 'Eloquent ORM' },
                 { id: 'e3', source: 'be-api', target: 'be-auth', label: 'Middleware' },
                 { id: 'e4', source: 'be-api', target: 'be-ctrl', label: 'Rutas' }
-            ]
+            ],
+            // Secuencia de cámara: arreglo de pasos { boxId, travelDuration, pauseDuration, transitionType }
+            cameraSequence: []
         };
 
         function cloneData(obj) {
             return JSON.parse(JSON.stringify(obj));
+        }
+
+        function normalizeCameraSequence(seq) {
+            if (!Array.isArray(seq)) return [];
+            return seq
+                .filter(step => step && typeof step.boxId === 'string' && step.boxId.trim() !== '')
+                .map(step => ({
+                    boxId: step.boxId,
+                    travelDuration: typeof step.travelDuration === 'number' && isFinite(step.travelDuration) && step.travelDuration >= 0
+                        ? step.travelDuration
+                        : 1.5,
+                    pauseDuration: typeof step.pauseDuration === 'number' && isFinite(step.pauseDuration) && step.pauseDuration >= 0
+                        ? step.pauseDuration
+                        : 1.0,
+                    transitionType: typeof step.transitionType === 'string' && step.transitionType.trim() !== ''
+                        ? step.transitionType.trim()
+                        : 'smooth'
+                }));
+        }
+
+        function normalizeDiagramData(data) {
+            if (!data || typeof data !== 'object') return cloneData(DEFAULT_DATA);
+            return {
+                nodes: Array.isArray(data.nodes) ? cloneData(data.nodes) : cloneData(DEFAULT_DATA.nodes),
+                edges: Array.isArray(data.edges) ? cloneData(data.edges) : cloneData(DEFAULT_DATA.edges),
+                cameraSequence: normalizeCameraSequence(data.cameraSequence)
+            };
         }
 
         function loadData() {
@@ -536,7 +565,9 @@
                 const raw = localStorage.getItem(STORAGE_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) return parsed;
+                    if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
+                        return normalizeDiagramData(parsed);
+                    }
                 }
             } catch (e) { /* usar por defecto */ }
             return cloneData(DEFAULT_DATA);
@@ -544,6 +575,7 @@
 
         function saveData() {
             try {
+                diagramData.cameraSequence = normalizeCameraSequence(diagramData.cameraSequence);
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(diagramData));
                 const s = document.getElementById('save-status');
                 s.textContent = '● Guardado';
@@ -589,7 +621,7 @@
         function undo() {
             if (historyStack.length === 0) return;
             redoStack.push(cloneData(diagramData));
-            diagramData = historyStack.pop();
+            diagramData = normalizeDiagramData(historyStack.pop());
             selectedNodeId = diagramData.nodes.some(n => n.id === selectedNodeId) ? selectedNodeId : null;
             selectedEdgeId = diagramData.edges.some(e => e.id === selectedEdgeId) ? selectedEdgeId : null;
             pendingInputSnapshotNode = null;
@@ -602,7 +634,7 @@
         function redo() {
             if (redoStack.length === 0) return;
             historyStack.push(cloneData(diagramData));
-            diagramData = redoStack.pop();
+            diagramData = normalizeDiagramData(redoStack.pop());
             selectedNodeId = diagramData.nodes.some(n => n.id === selectedNodeId) ? selectedNodeId : null;
             selectedEdgeId = diagramData.edges.some(e => e.id === selectedEdgeId) ? selectedEdgeId : null;
             pendingInputSnapshotNode = null;
@@ -628,7 +660,7 @@
                         branch: 'main',
                         timestamp: Date.now(),
                         parentId: null,
-                        data: cloneData(diagramData)
+                        data: normalizeDiagramData(diagramData)
                     }
                 ]
             };
@@ -640,6 +672,10 @@
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (Array.isArray(parsed.branches) && Array.isArray(parsed.snapshots) && parsed.snapshots.length > 0) {
+                        parsed.snapshots = parsed.snapshots.map(s => ({
+                            ...s,
+                            data: normalizeDiagramData(s.data)
+                        }));
                         return parsed;
                     }
                 }
@@ -726,6 +762,7 @@
                 const isCurrent = snap.id === versionsStore.activeSnapshotId;
                 const nodeCount = snap.data?.nodes?.length || 0;
                 const edgeCount = snap.data?.edges?.length || 0;
+                const camCount = Array.isArray(snap.data?.cameraSequence) ? snap.data.cameraSequence.length : 0;
 
                 const row = document.createElement('div');
                 row.className = isCurrent
@@ -741,7 +778,7 @@
                         <div class="text-[10px] text-slate-400 flex items-center gap-2 mt-0.5">
                             <span>${formatTimestamp(snap.timestamp)}</span>
                             <span>·</span>
-                            <span>${nodeCount} cajas, ${edgeCount} flechas</span>
+                            <span>${nodeCount} cajas, ${edgeCount} flechas${camCount > 0 ? `, ${camCount} cámara` : ''}</span>
                         </div>
                     </div>
                     <button class="snap-del text-slate-400 hover:text-rose-400 text-sm px-1.5 py-0.5 rounded transition shrink-0" title="Eliminar snapshot">×</button>
@@ -770,7 +807,7 @@
                 branch: versionsStore.activeBranch,
                 timestamp: Date.now(),
                 parentId: versionsStore.activeSnapshotId || null,
-                data: cloneData(diagramData)
+                data: normalizeDiagramData(diagramData)
             };
             versionsStore.snapshots.push(newSnap);
             versionsStore.activeSnapshotId = newSnap.id;
@@ -786,7 +823,7 @@
                 saveNewSnapshot(customName);
                 return;
             }
-            snap.data = cloneData(diagramData);
+            snap.data = normalizeDiagramData(diagramData);
             snap.timestamp = Date.now();
             if ((customName || '').trim()) snap.name = customName.trim();
             saveVersionsStore();
@@ -798,7 +835,7 @@
             const snap = versionsStore.snapshots.find(s => s.id === snapId);
             if (!snap) return;
             pushHistory(); // Permite deshacer la restauración con Ctrl+Z
-            diagramData = cloneData(snap.data);
+            diagramData = normalizeDiagramData(snap.data);
             versionsStore.activeBranch = snap.branch;
             versionsStore.activeSnapshotId = snap.id;
             selectedNodeId = null;
@@ -848,7 +885,7 @@
                 branch: name,
                 timestamp: Date.now(),
                 parentId: versionsStore.activeSnapshotId || null,
-                data: cloneData(diagramData)
+                data: normalizeDiagramData(diagramData)
             };
             versionsStore.snapshots.push(snap);
             versionsStore.activeSnapshotId = snap.id;
@@ -2172,6 +2209,7 @@
             getAllLogicalChildren(id).forEach(c => deleteRecursive(c.id));
             diagramData.nodes = diagramData.nodes.filter(n => n.id !== id);
             diagramData.edges = diagramData.edges.filter(e => e.source !== id && e.target !== id);
+            diagramData.cameraSequence = normalizeCameraSequence(diagramData.cameraSequence).filter(step => step.boxId !== id);
         }
         document.getElementById('delete-node-btn').addEventListener('click', () => {
             if (!selectedNodeId) return;
@@ -2221,9 +2259,10 @@
         // Exportar / Importar / Resetear ejemplo
         function exportDiagramJSON() {
             const includeVersions = document.getElementById('export-include-versions-chk')?.checked ?? true;
+            const normalizedCurrent = normalizeDiagramData(diagramData);
             const payload = includeVersions
-                ? { ...diagramData, versions: versionsStore }
-                : diagramData;
+                ? { ...normalizedCurrent, versions: versionsStore }
+                : normalizedCurrent;
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -2231,7 +2270,7 @@
             a.download = includeVersions ? 'diagrama-3d-2d-con-versiones.json' : 'diagrama-3d-2d.json';
             a.click();
             URL.revokeObjectURL(url);
-            showToast(includeVersions ? 'Exportado con versiones y ramas' : 'Exportado diagrama-3d-2d.json');
+            showToast(includeVersions ? 'Exportado con versiones y cámara' : 'Exportado diagrama-3d-2d.json');
         }
 
         document.getElementById('export-json-btn').addEventListener('click', exportDiagramJSON);
@@ -2245,12 +2284,20 @@
                     const p = JSON.parse(ev.target.result);
                     if (Array.isArray(p.nodes) && Array.isArray(p.edges)) {
                         pushHistory();
-                        diagramData = { nodes: p.nodes, edges: p.edges };
+                        diagramData = normalizeDiagramData({
+                            nodes: p.nodes,
+                            edges: p.edges,
+                            cameraSequence: p.cameraSequence
+                        });
                         if (p.versions && Array.isArray(p.versions.branches) && Array.isArray(p.versions.snapshots)) {
+                            p.versions.snapshots = p.versions.snapshots.map(s => ({
+                                ...s,
+                                data: normalizeDiagramData(s.data)
+                            }));
                             versionsStore = p.versions;
                             saveVersionsStore();
                             renderVersionsUI();
-                            showToast('Diagrama y versiones importados');
+                            showToast('Diagrama, cámara y versiones importados');
                         } else {
                             showToast('Diagrama JSON importado');
                         }
@@ -2646,3 +2693,6 @@
     </script>
 </body>
 </html>
+```[cite: 1]
+
+Cuando estés listo para la Parte 2 (por ejemplo, el panel para crear/reordenar pasos y reproducir la secuencia de cámara en 3D/2D), dime y continuamos sobre esta misma base.
